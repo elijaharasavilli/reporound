@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-34%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-46%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="Repo Review of ChaosLLM: score 85/100 with a title block, category bars and a fix list" width="100%" />
@@ -34,7 +34,9 @@ RepoRound does both, before the real interview does.
 | **Mock interview** | 6 round types: full interview, project deep-dive, code review grilling (your weak spots become questions), scale it 10x, client round (FDE), and resume vs code. Answer by voice (Chrome/Edge) or text. |
 | **Like a real interviewer** | Vague answers get a follow-up question. Every answer gets a score, what was good, what was missing, and how a strong candidate would answer *about this code*. Feedback in English, Telugu, Hindi, Tamil and more. |
 | **Resume vs code** | Upload your resume: skills no repo uses and numbers the code doesn't prove ("94 tests") are found and turned into interview questions. |
-| **Progress** | Review again after fixing and see the score go up; interview scores are charted over time. |
+| **Fix prompts** | Every problem comes with a ready-to-paste prompt for your coding agent (Claude Code, Cursor, Copilot, Codex): what is wrong, the exact file and line, how to fix it, what not to touch, and how to prove the fix worked. Copy one, or all of them as `FIX-PROMPTS.md`. |
+| **Before / after** | Review again after fixing: RepoRound shows the score change, what you fixed, what is new, and how each category moved. Interview scores are charted over time. |
+| **GitHub Action** | Put the Repo Review in any repo's CI with one step. The score and fix list land in the job summary, and the build can fail below a score you choose. |
 | **Works without AI** | No key? You still get the full static review, questions built from your findings, and a self-scoring checklist. |
 
 <table><tr>
@@ -82,7 +84,33 @@ reporound review C:\Projects\my-app                 # a folder on your computer,
 reporound profile elijaharasavilli                  # every public repo + portfolio score
 reporound review . --md > FIXES.md                  # fix list as a Markdown checklist
 reporound review . --no-ai --fail-under 85          # CI gate: fail the build below 85
+reporound review . --prompts > FIX-PROMPTS.md       # one fix prompt per problem, for your coding agent
 ```
+
+Review a repo again after fixing and the terminal also prints what you fixed and what is new since last time.
+
+## Use it in your own CI (GitHub Action)
+
+Add this to `.github/workflows/reporound.yml` in any repo:
+
+```yaml
+name: Repo Review
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: elijaharasavilli/reporound@v1
+        with:
+          fail-under: "70"          # optional: fail the build below 70/100
+          # gemini-api-key: ${{ secrets.GEMINI_API_KEY }}   # optional: add the AI reviewer
+```
+
+The score and the full fix list appear in the run's summary page. The step also outputs `score` for later steps.
+RepoRound's own CI uses this Action on itself and must stay at 85 or more.
 
 ## Tests
 
@@ -90,10 +118,11 @@ reporound review . --no-ai --fail-under 85          # CI gate: fail the build be
 pip install -e ".[dev]" && pytest -q
 ```
 
-34 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+46 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
 size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
 the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
-end to end, and the CLI. CI runs on Linux and Windows with Python 3.10 and 3.12, and **RepoRound reviews
+end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, and the Action file
+(inputs only reach the script through environment variables). CI runs on Linux and Windows with Python 3.10 and 3.12, and **RepoRound reviews
 its own code on every push** and fails below 85/100.
 
 ## Project layout
@@ -109,6 +138,9 @@ its own code on every push** and fails below 85/100.
 | `reporound/resume.py` | Resume vs code |
 | `reporound/service.py`, `store.py` | Glue, background jobs, SQLite history |
 | `reporound/web.py`, `static/` | FastAPI + the single-page UI (no build step, fonts bundled) |
+| `reporound/prompts.py` | Fix prompts for coding agents |
+| `reporound/compare.py` | Before / after between two reviews |
 | `reporound/cli.py` | Command line |
+| `action.yml` | The GitHub Action |
 
 Built by [Elijah Arasavilli](https://github.com/elijaharasavilli). MIT licence.

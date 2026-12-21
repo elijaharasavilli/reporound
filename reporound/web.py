@@ -14,6 +14,8 @@ from pydantic import BaseModel, Field
 from . import __version__
 from .github import GitHubError, parse_repo, parse_user
 from .interview import KIND_LABEL, ROUNDS
+from .compare import compare_markdown
+from .prompts import prompts_markdown, review_prompts
 from .report_md import interview_markdown, review_markdown
 from .resume import pdf_text
 from .service import App
@@ -143,6 +145,30 @@ def review(rid: str, c: App = Depends(core)):
 @router.get("/api/reviews/{rid}/markdown", response_class=PlainTextResponse)
 def review_md(rid: str, c: App = Depends(core)):
     return review_markdown(_found(c.store.review(rid), "Review"))
+
+
+@router.get("/api/reviews/{rid}/prompts")
+def review_fix_prompts(rid: str, c: App = Depends(core)):
+    return review_prompts(_found(c.store.review(rid), "Review"))
+
+
+@router.get("/api/reviews/{rid}/prompts.md", response_class=PlainTextResponse)
+def review_fix_prompts_md(rid: str, c: App = Depends(core)):
+    return prompts_markdown(_found(c.store.review(rid), "Review"))
+
+
+@router.get("/api/reviews/{rid}/compare")
+def review_compare(rid: str, c: App = Depends(core)):
+    """Before/after with the previous review of the same repo. {"first": true} when there is none."""
+    return guard(c.compare_with_previous, rid) or {"first": True}
+
+
+@router.get("/api/reviews/{rid}/compare.md", response_class=PlainTextResponse)
+def review_compare_md(rid: str, c: App = Depends(core)):
+    cmp = guard(c.compare_with_previous, rid)
+    if not cmp:
+        raise HTTPException(404, "This is the first review of this repo, so there is nothing to compare yet.")
+    return compare_markdown(cmp)
 
 
 @router.post("/api/resume")

@@ -6,6 +6,7 @@
     reporound profile username        review all your public repos and get a portfolio score
     reporound review owner/repo --md  print the fix checklist as Markdown (paste into a GitHub issue)
     reporound review owner/repo --fail-under 70    exit 1 if the score is below 70 (for CI)
+    reporound review . --prompts      print a fix prompt per problem, for Claude Code / Cursor / Copilot
 """
 from __future__ import annotations
 
@@ -38,6 +39,9 @@ def print_review(r: dict, on: bool) -> None:
     print(paint(f"  {d['repo']}", "b", on) + "   " + paint(f"{d['score']}/100 ({d['grade']})", score_key, on)
           + (f"   was {d['previous_score']}" if d.get("previous_score") is not None else ""))
     for k, v in d["categories"].items():
+        if v.get("skipped"):
+            print(f"  {k:<18} {'·' * 10} n/a (no code)")
+            continue
         filled = round(10 * v["score"] / v["max"])
         print(f"  {k:<18} {paint('█' * filled, 'lime', on)}{'░' * (10 - filled)} {v['score']:g}/{v['max']}")
     for s in d["strengths"]:
@@ -60,6 +64,18 @@ def print_review(r: dict, on: bool) -> None:
     print()
 
 
+def print_changes(c: dict | None, on: bool) -> None:
+    """After a review: what you fixed and what is new since the last review of the same repo."""
+    if not c or (not c["fixed"] and not c["new"]):
+        return
+    print(paint(f"  Since the last review: {c['from_score']} → {c['to_score']}", "b", on))
+    for f in c["fixed"]:
+        print(paint("   ✓ fixed: ", "ok", on) + f["title"])
+    for f in c["new"]:
+        print(paint("   ✗ new:   ", "high", on) + f["title"])
+    print()
+
+
 def parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="reporound", description="Mock interviews about your own GitHub code, plus a Repo Review.")
     sub = p.add_subparsers(dest="cmd")
@@ -71,6 +87,7 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("target")
     r.add_argument("--no-ai", action="store_true", help="skip the AI code review")
     r.add_argument("--md", action="store_true", help="print Markdown instead")
+    r.add_argument("--prompts", action="store_true", help="print a fix prompt for each problem (for a coding agent)")
     r.add_argument("--language", default="English")
     r.add_argument("--fail-under", type=int, default=0, help="exit with code 1 if the score is lower (CI gate)")
     pr = sub.add_parser("profile", help="review all public repos of a GitHub user")
@@ -103,10 +120,15 @@ def cmd_review(app, a: argparse.Namespace, on: bool) -> int:
         print("  (No AI key in .env, so this is the static review only. See START-HERE.md to add a free Gemini key.)")
     is_local = Path(a.target).expanduser().is_dir()
     r = app.review_local(a.target, not a.no_ai, a.language) if is_local else app.review_repo(a.target, not a.no_ai, a.language)
-    if a.md:
-        print(review_markdown(app.store.review(r["id"])), end="")
+    saved = app.store.review(r["id"])
+    if a.prompts:
+        from .prompts import prompts_markdown
+        print(prompts_markdown(saved), end="")
+    elif a.md:
+        print(review_markdown(saved), end="")
     else:
         print_review(r, on)
+        print_changes(app.compare_with_previous(r["id"]), on)
     if a.fail_under and r["score"] < a.fail_under:
         print(f"  Score {r['score']} is below --fail-under {a.fail_under}.")
         return 1

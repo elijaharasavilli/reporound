@@ -298,3 +298,13 @@ label.field { display: grid; gap: .4rem; font-size: var(--step--1); color: var(-
   .titleblock, .eval, .report-top, .portfolio { background: #fff; border-color: #111; color: #111; }
   .muted, .small, .finding .meta, .where a { color: #444 !important; }
 }
+
+/* fix prompts and "since the last review" */
+.copy-prompt { margin-top: .7rem; }
+.since { margin: 0 0 1.6rem; padding: .2rem 1rem .8rem; border: 1px dashed var(--line-strong); border-radius: 6px; }
+.changes { list-style: none; padding: 0; margin: .4rem 0; }
+.changes li { display: flex; gap: .7rem; align-items: baseline; padding: .15rem 0; }
+.changes b { flex: 0 0 3.4rem; font-family: var(--mono); font-size: .85em; }
+.changes.fixed b { color: var(--pass); }
+.changes.added b { color: var(--red); }
+.cat.skipped { opacity: .55; }

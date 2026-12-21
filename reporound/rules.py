@@ -3,8 +3,9 @@ Kept apart from the checking code so they're easy to read and extend."""
 
 SECRET_RULES = [  # (name, regex) - checked on every text file
     ("Google / Gemini API key", r"AIza[0-9A-Za-z_\-]{35}"),
-    ("OpenAI API key", r"sk-(?:proj-)?[A-Za-z0-9_\-]{32,}"),
-    ("Anthropic API key", r"sk-ant-[A-Za-z0-9_\-]{30,}"),
+    # Keys start a word ("ask-indias-data" is not a key) and real ones always contain digits.
+    ("OpenAI API key", r"(?<![A-Za-z0-9_\-])sk-(?!ant-)(?:proj-)?(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{32,}"),
+    ("Anthropic API key", r"(?<![A-Za-z0-9_\-])sk-ant-(?=[A-Za-z0-9_\-]*\d)[A-Za-z0-9_\-]{30,}"),
     ("Groq API key", r"gsk_[A-Za-z0-9]{40,}"),
     ("GitHub token", r"gh[pousr]_[A-Za-z0-9]{36,}|github_pat_[A-Za-z0-9_]{40,}"),
     ("AWS access key", r"AKIA[0-9A-Z]{16}"),
@@ -13,7 +14,7 @@ SECRET_RULES = [  # (name, regex) - checked on every text file
     ("Slack token", r"xox[baprs]-[0-9A-Za-z-]{10,}"),
     ("Telegram bot token", r"\b\d{8,10}:AA[0-9A-Za-z_\-]{33}\b"),
     ("Private key", r"-----BEGIN (?:RSA |EC |OPENSSH |DSA )?PRIVATE KEY-----"),
-    ("Database URL with password", r"(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://[^\s:/'\"]+:[^\s@'\"]{4,}@(?!localhost|127\.0\.0\.1|db\b|postgres\b)[^\s'\"]+"),
+    ("Database URL with password", r"(?:postgres(?:ql)?|mysql|mongodb(?:\+srv)?)://[^\s:/'\"]+:(?!(?:password|passwd|pass|pwd|secret|changeme|your[-_]?password|<[^>]*>)@)[^\s@'\"]{4,}@(?!localhost|127\.0\.0\.1|db\b|postgres\b|host\b)[^\s'\"]+"),
     ("Firebase / Twilio style secret", r"(?i)(?:auth_token|client_secret|secret_key)\s*[:=]\s*['\"][A-Za-z0-9_\-]{24,}['\"]"),
 ]
 RUFF_SEVERITY = {  # code prefix → (category, severity, cost per rule, plain-English title)

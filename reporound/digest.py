@@ -43,6 +43,9 @@ ENTRY = re.compile(r"(^|/)(main|app|server|index|api|bot|cli|__main__|manage|wsg
                    r"App|router|handlers?|service|views|models?)\.(py|tsx?|jsx?|java|go|dart|kt)$")
 
 
+FILE_LANGS = {"Python", "JavaScript", "TypeScript", "Java", "C++", "C", "Go", "Rust", "Kotlin", "Dart", "HTML", "CSS"}
+
+
 def detect_stack(s: RepoScan) -> list[str]:
     deps = deps_text(s)
     paths = "\n".join(s.all_paths)
@@ -54,7 +57,9 @@ def detect_stack(s: RepoScan) -> list[str]:
             continue
         if name in ("SQL",) and not (rx.search(paths) or re.search(r"\bSELECT\b[^\n]{0,200}\bFROM\b", sample)):
             continue
-        if rx.search(hay):
+        # Languages are judged by the files that exist, not by words in the code
+        # (a rules file mentioning ".java" doesn't make a repo a Java project).
+        if rx.search(paths + "\n" + deps if name in FILE_LANGS else hay):
             found.append(name)
     return found
 

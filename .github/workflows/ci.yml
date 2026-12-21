@@ -2,6 +2,8 @@ name: CI
 on:
   push:
   pull_request:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ${{ matrix.os }}
@@ -18,5 +20,12 @@ jobs:
       - run: pip install -e ".[dev]"
       - run: ruff check reporound tests
       - run: pytest -q
-      - name: RepoRound reviews itself (must stay at 85+)
-        run: reporound review . --no-ai --fail-under 85
+
+  self-review:
+    # RepoRound reviews its own code with its own GitHub Action, and must stay at 85+.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./
+        with:
+          fail-under: "85"

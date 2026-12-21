@@ -12,26 +12,23 @@ def _when(ts: float) -> str:
     return datetime.fromtimestamp(ts).strftime("%d %b %Y, %H:%M")
 
 
-def review_markdown(r: dict) -> str:
-    d = r["data"]
-    out = [f"# Repo Review: {d['repo']}", "", f"**Score: {d['score']}/100 ({d['grade']})** · reviewed {_when(r['created'])}"]
-    if d.get("previous_score") is not None:
-        diff = d["score"] - d["previous_score"]
-        out[-1] += f" · {'+' if diff >= 0 else ''}{diff} since last review"
-    out += ["", "| Category | Score |", "|---|---|"]
-    out += [f"| {k} | {v['score']:g}/{v['max']} |" for k, v in d["categories"].items()]
-    ai = d.get("ai") or {}
-    if ai.get("verdict"):
-        out += ["", "## Interviewer's impression", "", ai["verdict"]]
-        if ai.get("best_part"):
-            out += ["", f"**Best part:** {ai['best_part']}"]
-    if d.get("strengths"):
-        out += ["", "## What's already good", ""] + [f"- ✅ {s}" for s in d["strengths"]]
-    out += ["", "## Fix list (most important first)", ""]
-    for f in d["findings"]:
-        out.append(f"- [ ] **{f['title']}** ({SEV[f['severity']]}, {f['category']})  ")
-        out.append(f"  {f['detail']}  ")
-        out.append(f"  **Fix:** {f['fix']}" + (f"  \n  Where: {', '.join('`' + w + '`' for w in f['where'][:4])}" if f["where"] else ""))
+def _category_table(cats: dict) -> list[str]:
+    out = ["", "| Category | Score |", "|---|---|"]
+    for k, v in cats.items():
+        shown = "n/a (no code)" if v.get("skipped") else f"{v['score']:g}/{v['max']}"
+        out.append(f"| {k} | {shown} |")
+    return out
+
+
+def _impression(ai: dict) -> list[str]:
+    if not ai.get("verdict"):
+        return []
+    out = ["", "## Interviewer's impression", "", ai["verdict"]]
+    return out + (["", f"**Best part:** {ai['best_part']}"] if ai.get("best_part") else [])
+
+
+def _ai_sections(ai: dict) -> list[str]:
+    out: list[str] = []
     if ai.get("drawbacks"):
         out += ["", "## Code drawbacks found by the AI reviewer", ""]
         for x in ai["drawbacks"]:
@@ -41,6 +38,26 @@ def review_markdown(r: dict) -> str:
         out += ["", "## Missing pieces", ""] + [f"- {m}" for m in ai["missing"]]
     if ai.get("interview_questions"):
         out += ["", "## Questions an interviewer will ask", ""] + [f"1. {q}" for q in ai["interview_questions"]]
+    return out
+
+
+def review_markdown(r: dict) -> str:
+    d = r["data"]
+    out = [f"# Repo Review: {d['repo']}", "", f"**Score: {d['score']}/100 ({d['grade']})** · reviewed {_when(r['created'])}"]
+    if d.get("previous_score") is not None:
+        diff = d["score"] - d["previous_score"]
+        out[-1] += f" · {'+' if diff >= 0 else ''}{diff} since last review"
+    out += _category_table(d["categories"])
+    ai = d.get("ai") or {}
+    out += _impression(ai)
+    if d.get("strengths"):
+        out += ["", "## What's already good", ""] + [f"- ✅ {s}" for s in d["strengths"]]
+    out += ["", "## Fix list (most important first)", ""]
+    for f in d["findings"]:
+        out.append(f"- [ ] **{f['title']}** ({SEV[f['severity']]}, {f['category']})  ")
+        out.append(f"  {f['detail']}  ")
+        out.append(f"  **Fix:** {f['fix']}" + (f"  \n  Where: {', '.join('`' + w + '`' for w in f['where'][:4])}" if f["where"] else ""))
+    out += _ai_sections(ai)
     out += ["", "_Made with RepoRound_"]
     return "\n".join(out) + "\n"
 

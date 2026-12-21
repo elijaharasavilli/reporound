@@ -40,6 +40,13 @@ class Store:
             r = self.db.execute("SELECT * FROM reviews WHERE lower(repo)=lower(?) ORDER BY created DESC LIMIT 1", (repo,)).fetchone()
         return self._review_row(r) if r else None
 
+    def previous_review(self, r: dict) -> dict | None:
+        """The review of the same repo just before this one (to compare against)."""
+        with self.lock:
+            row = self.db.execute("SELECT * FROM reviews WHERE lower(repo)=lower(?) AND created < ? AND id != ? "
+                                  "ORDER BY created DESC LIMIT 1", (r["repo"], r["created"], r["id"])).fetchone()
+        return self._review_row(row) if row else None
+
     def reviews(self, limit: int = 100) -> list[dict]:
         """Latest review per repo, plus that repo's score history (oldest → newest)."""
         with self.lock:

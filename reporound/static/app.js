@@ -167,10 +167,27 @@ function whereLinks(repo, where, isLocal) {
   }).join("")}</div>`;
 }
 
+function changesHTML(c) {
+  if (!c || c.first) return "";
+  const sign = c.delta > 0 ? "+" : "";
+  const list = (items, cls, word) => items.length ? `<ul class="changes ${cls}">${items.map((f) => `<li><b>${word}</b> ${esc(f.title)}</li>`).join("")}</ul>` : "";
+  const moved = Object.entries(c.categories).filter(([, v]) => v.delta).map(([k, v]) => `${esc(k)} ${v.delta > 0 ? "+" : ""}${+v.delta.toFixed(1)}`);
+  return `<section class="since" aria-label="Changes since the last review">
+    <div class="group-title"><h3>Since the last review: ${c.from_score} → ${c.to_score} (${sign}${c.delta})</h3><span class="muted small">${ago(c.from_created)}</span></div>
+    ${c.fixed.length || c.new.length ? "" : `<p class="muted small">Same problems as last time. Fix one from the list below, then review again.</p>`}
+    ${list(c.fixed, "fixed", "Fixed")}${list(c.new, "added", "New")}
+    ${moved.length ? `<p class="muted small">${moved.join(" · ")}</p>` : ""}
+  </section>`;
+}
+
 async function reviewPage(id) {
-  const r = await api(`/api/reviews/${id}`);
+  const [r, prompts, changes] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
+    api(`/api/reviews/${id}/compare`).catch(() => null)]);
   const d = r.data, ai = d.ai || {}, local = d.repo.startsWith("local/");
+  const manual = new Set(prompts?.manual || []);
+  const promptBtn = (kind, i) => prompts ? `<button type="button" class="btn ghost small copy-prompt" data-kind="${kind}" data-i="${i}">${kind === "findings" && manual.has(i) ? "Copy steps (GitHub setting)" : "Copy fix prompt"}</button>` : "";
   const cats = Object.entries(d.categories).map(([k, c]) => {
+    if (c.skipped) return `<div class="cat skipped"><span>${esc(k)}</span><span>n/a (no code)</span><div class="meter"><i style="width:0"></i></div></div>`;
     const pct = c.score / c.max, cls = pct >= .999 ? "full" : pct >= .6 ? "mid" : "low";
     return `<div class="cat ${cls}"><span>${esc(k)}</span><span>${+c.score.toFixed(1)}/${c.max}</span><div class="meter"><i style="width:${pct * 100}%"></i></div></div>`;
   }).join("");
@@ -178,7 +195,7 @@ async function reviewPage(id) {
   const groups = [["high", "Fix these first"], ["medium", "Fix next"], ["low", "Small polish"]];
   const findingHTML = (f) => `<li class="finding ${f.severity}"><details ${f.severity === "high" ? "open" : ""}>
       <summary><span class="ttl">${esc(f.title)}</span><span class="meta"><b>${f.severity}</b> in ${esc(f.category)}, −${+f.cost.toFixed(1)}</span></summary>
-      <div class="body"><p>${esc(f.detail)}</p><div class="fix"><strong>Fix:</strong> ${esc(f.fix)}</div>${whereLinks(d.repo, f.where, local)}</div></details></li>`;
+      <div class="body"><p>${esc(f.detail)}</p><div class="fix"><strong>Fix:</strong> ${esc(f.fix)}</div>${whereLinks(d.repo, f.where, local)}${promptBtn("findings", d.findings.indexOf(f))}</div></details></li>`;
   const stack = (d.stack || []).filter((s) => !["Git", "Linux"].includes(s)).slice(0, 10);
   render(`
   <div class="sheet-head">
@@ -187,6 +204,7 @@ async function reviewPage(id) {
   </div>
   <div class="sheet">
     <div>
+      ${changesHTML(changes)}
       ${ai.verdict ? `<p class="verdict">${esc(ai.verdict)}${ai.best_part ? `<span class="best">Best part: ${esc(ai.best_part)}</span>` : ""}</p>` : ""}
       ${d.strengths.length ? `<ul class="good-list">${d.strengths.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
       ${groups.map(([sev, title]) => {
@@ -195,7 +213,7 @@ async function reviewPage(id) {
       }).join("") || `<div class="group-title"><h3>Nothing to fix</h3></div><p class="muted">The checks found no problems. Run the interview to test how well you can explain it.</p>`}
       ${ai.drawbacks?.length ? `<div class="group-title"><h3>What the AI reviewer found in the code</h3><span class="muted small">${esc(ai.by || "")}</span></div>
         <ul class="findings">${ai.drawbacks.map((x) => `<li class="finding ${x.severity}"><details open><summary><span class="ttl">${esc(x.title)}</span><span class="meta"><b>${x.severity}</b></span></summary>
-          <div class="body"><p>${esc(x.why)}</p><div class="fix"><strong>Fix:</strong> ${esc(x.fix)}</div>${x.file ? whereLinks(d.repo, [x.file], local || !x.file_seen) : ""}
+          <div class="body"><p>${esc(x.why)}</p><div class="fix"><strong>Fix:</strong> ${esc(x.fix)}</div>${x.file ? whereLinks(d.repo, [x.file], local || !x.file_seen) : ""}${promptBtn("drawbacks", ai.drawbacks.indexOf(x))}
           ${x.file_seen === false ? `<span class="redpen">The AI named a file it wasn't shown. Double-check this one.</span>` : ""}</div></details></li>`).join("")}</ul>` : ""}
       ${ai.missing?.length ? `<div class="group-title"><h3>What a real product of this kind usually has</h3></div><ul class="qlist">${ai.missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
       ${ai.interview_questions?.length ? `<div class="group-title"><h3>Questions an interviewer will ask about this</h3></div><ol class="qlist">${ai.interview_questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
@@ -212,11 +230,17 @@ async function reviewPage(id) {
       <div class="tb-actions">
         <a class="btn" href="#/setup/${r.id}">Interview me on this repo</a>
         <button class="btn ghost small" id="copy-md">Copy fix list as Markdown</button>
+        ${prompts && (d.findings.length || ai.drawbacks?.length) ? `<button class="btn ghost small" id="copy-prompts">Copy all fix prompts</button>` : ""}
         ${local ? "" : `<button class="btn ghost small" id="again">Review again after fixing</button>`}
       </div>
     </aside>
   </div>`);
   $("#copy-md").addEventListener("click", async () => copy(await api(`/api/reviews/${id}/markdown`), "Fix list copied. Paste it into a GitHub issue."));
+  $("#copy-prompts")?.addEventListener("click", async () => copy(await api(`/api/reviews/${id}/prompts.md`), "All fix prompts copied. Give your coding agent one at a time."));
+  $$(".copy-prompt").forEach((b) => b.addEventListener("click", (ev) => {
+    ev.preventDefault();
+    copy(prompts[b.dataset.kind][+b.dataset.i], "Fix prompt copied. Paste it into Claude Code, Cursor or Copilot.");
+  }));
   $("#again")?.addEventListener("click", async () => {
     const j = await api("/api/review", { method: "POST", body: { target: d.repo, mode: "repo", use_ai: STATUS.ai, language: "English" } });
     sessionStorage.setItem("job-mode-" + j.job, "repo"); location.hash = `#/job/${j.job}`;

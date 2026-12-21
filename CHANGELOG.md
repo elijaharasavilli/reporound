@@ -1,0 +1,28 @@
+# Changelog
+
+## 1.0.0 (22 Dec 2026)
+
+- **Fix prompts.** Every problem (and every AI reviewer finding) has a "Copy fix prompt" button: a ready prompt
+  for Claude Code, Cursor, Copilot or Codex with the file and line, the fix, rules (smallest change, keep the public
+  API, add a test) and how to prove it worked. "Copy all fix prompts" and `reporound review . --prompts` give the
+  whole list as FIX-PROMPTS.md. Prompts about leaked keys never contain the key.
+- **Before / after.** A new review of the same repo shows the score change, what you fixed, what is new and how
+  each category moved, on the review page, in the terminal, and at `/api/reviews/{id}/compare(.md)`.
+- **GitHub Action.** `uses: elijaharasavilli/reporound@v1` reviews any repo in CI, writes the score and fix list to
+  the job summary, can fail the build below a score, and outputs `score`. RepoRound's own CI now reviews itself with it.
+- **Fewer false alarms, found by reviewing real repos:**
+  - A link like `#ask-indias-data` was taken for an OpenAI key (`sk-...`). Keys must now start a word and contain digits.
+  - Sample database URLs (`postgresql://user:password@host/db`) are no longer reported as leaked passwords.
+  - Constants like `TOKEN_URL = "https://..."` are no longer reported as hardcoded passwords.
+  - The stack is read from the files that exist (a rules file mentioning `.java` no longer makes a repo "Java").
+  - Showcase repos with no source code: code and test checks are skipped (shown as n/a), one finding explains why,
+    and the score is capped at 69.
+  - GitHub settings (topics, description, live link) get plain steps instead of a coding agent prompt, and
+    copy-paste findings name both places.
+- CI runs with read-only permissions. A harmless test warning from the FastAPI test client is silenced.
+- 46 tests (was 34).
+
+## 0.1.0 (11 Dec 2026)
+
+First version: Repo Review (6 categories, fix list, AI code review), whole-profile review, mock interviews
+(6 rounds, voice or text, follow-ups, scoring, report), resume vs code, progress history.

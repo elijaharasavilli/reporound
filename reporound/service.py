@@ -82,6 +82,7 @@ class App:
         rid = uuid.uuid4().hex[:12]
         prev = self.store.latest_review(rv.repo)
         data["previous_score"] = prev["score"] if prev else None
+        data["previous_id"] = prev["id"] if prev else None
         self.store.save_review(rid, rv.repo, rv.score, data, dg.text, dg.stack)
         return {"id": rid, "repo": rv.repo, "score": rv.score, "data": data}
 
@@ -101,6 +102,16 @@ class App:
         if not p.is_dir():
             raise github.GitHubError(f"Folder not found: {folder}")
         return self._finish_review(p, github.RepoInfo(owner="local", name=p.name), use_ai, language)
+
+    def compare_with_previous(self, rid: str) -> dict | None:
+        """What changed since the review before this one (None if this is the first review of the repo)."""
+        from .compare import compare
+        r = self.store.review(rid)
+        if not r:
+            raise ValueError("Review not found.")
+        pid = r["data"].get("previous_id")
+        prev = (self.store.review(pid) if pid else None) or self.store.previous_review(r)
+        return compare(prev, r) if prev else None
 
     def portfolio(self, results: list[dict]) -> dict:
         """Across all repos: average score, what to pin on your profile, what to fix first."""

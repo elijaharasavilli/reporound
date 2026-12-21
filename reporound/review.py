@@ -28,6 +28,7 @@ CATEGORIES = {  # name: (weight, what it means)
     "Recruiter appeal": (10, "What a recruiter sees in the first 30 seconds"),
 }
 SEV_ORDER = {"high": 0, "medium": 1, "low": 2}
+SHOWCASE_CAP = 69  # a repo with no source code can't score like a strong code repo
 
 
 @dataclass
@@ -90,6 +91,7 @@ def find_secrets(s: RepoScan) -> list[tuple[str, str]]:
 RUFF_SELECT = "F,E9,B,S,C901"
 # Noisy rules that are rarely real problems in student projects.
 RUFF_IGNORE = "S603,S607,S310,S404,S101,B905,B008,S108,S112,S110"
+NOT_A_SECRET_NAME = re.compile(r'(?i)(url|uri|endpoint|path|dir|file|type|header|field|prefix|name)"\s*$')
 SKIP_IN_TESTS = ("S101", "S105", "S106", "S311", "S108", "B011", "S104", "S608", "S602", "S307")
 
 
@@ -119,6 +121,8 @@ def run_ruff(s: RepoScan) -> list[dict]:
         is_test = bool(re.search(r"(^|/)tests?/|test_|_test\.py|conftest\.py", rel))
         if is_test and code.startswith(SKIP_IN_TESTS):
             continue
+        if code in ("S105", "S106", "S107") and NOT_A_SECRET_NAME.search(it.get("message", "")):
+            continue  # TOKEN_URL = "https://..." is a web address, not a password
         out.append({"code": code, "path": rel, "line": (it.get("location") or {}).get("row", 0), "message": it.get("message", "")})
     return out
 
@@ -302,6 +306,8 @@ def _lint_findings(c: _Ctx) -> None:
         cat, sev, cost, title = _ruff_rule(rule)
         if all("seems safe" in i["message"] for i in items):
             sev, cost, title = "low", 1, "Shell command with a fixed string (safe today, risky if changed)"
+        if title == "Security warning":
+            title = f"Security warning: {items[0]['message'][:70]}"
         n = len(items)
         scale = 1 if n == 1 else 1.5 if n < 5 else 2
         add(f"ruff-{rule}", cat, sev, f"{title} ({n}×)" if n > 1 else title, f"Rule {rule}: {items[0]['message']}",
@@ -500,6 +506,21 @@ def _recruiter(c: _Ctx) -> None:
             "Pin your own repos instead, or explain in the README what you added.", 3)
 
 
+def _showcase(F: list[Finding], cats: dict[str, dict]) -> None:
+    """A showcase repo (README, screenshots, no source) can't be judged on code or tests, so those two
+    categories are skipped and the rest is scaled to 100. One finding says why that still costs."""
+    F[:] = [f for f in F if f.category not in ("Code quality", "Testing & CI")]
+    for name in ("Code quality", "Testing & CI"):
+        cats[name].update(score=0, issues=0, skipped=True)
+    F.append(Finding("no-code", "Recruiter appeal", "medium", "No source code in this repo",
+                     "This looks like a showcase repo. Recruiters can see the README but can't judge your code, "
+                     f"so code and test checks were skipped and the score is capped at {SHOWCASE_CAP}.",
+                     "If you can, make the code public (or a clean copy of it). Otherwise link a public repo "
+                     "with a sample of the code in the README.", 3.0))
+    cats["Recruiter appeal"]["score"] = round(max(0.0, cats["Recruiter appeal"]["score"] - 3), 1)
+    cats["Recruiter appeal"]["issues"] += 1
+
+
 def review(s: RepoScan, info: RepoInfo, now: datetime | None = None) -> Review:
     """Run every check, then score each category: it starts full and loses each finding's cost."""
     c = _Ctx(s, info, now or datetime.now(timezone.utc))
@@ -512,9 +533,12 @@ def review(s: RepoScan, info: RepoInfo, now: datetime | None = None) -> Review:
         lost = sum(f.cost for f in F if f.category == name)
         cats[name] = {"score": round(max(0.0, weight - lost), 1), "max": weight, "about": about,
                       "issues": sum(1 for f in F if f.category == name)}
-    if not code:  # a docs-only or empty repo can't score well on code
-        cats["Code quality"]["score"] = cats["Testing & CI"]["score"] = 0
-    total = round(sum(c["score"] for c in cats.values()))
+    if not code:
+        _showcase(F, cats)
+    counted = [c for c in cats.values() if not c.get("skipped")]
+    total = round(100 * sum(c["score"] for c in counted) / max(sum(c["max"] for c in counted), 1))
+    if not code:
+        total = min(total, SHOWCASE_CAP)
     F.sort(key=lambda f: (SEV_ORDER[f.severity], -f.cost))
     stats = {"lines_of_code": loc, "files": len(s.all_paths), "code_files": len(code), "test_files": len(s.test_files),
              "tests": tests, "languages": dict(list(langs.items())[:6]), "main_language": main_lang,
