@@ -1,0 +1,114 @@
+<div align="center">
+
+# RepoRound
+
+**Get interviewed on the code you actually wrote.**
+
+RepoRound reads your GitHub repos like a senior engineer, gives each one a score with a fix list in order of importance,
+then runs a mock interview about *your own* files: by voice or text, with follow-up questions, scores and model answers.
+
+[![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
+![Tests](https://img.shields.io/badge/tests-34%20passing-ffe066?labelColor=183b6e)
+![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
+
+<img src="docs/review.jpg" alt="Repo Review of ChaosLLM: score 85/100 with a title block, category bars and a fix list" width="100%" />
+
+</div>
+
+## Why
+
+Most mock-interview apps ask textbook questions. Real interviewers open your GitHub and ask
+*"why is this function 173 lines?"* or *"what happens when Gemini is down?"*. Most students can't answer
+questions about their own code, and nobody tells them what a recruiter sees in the first 30 seconds.
+
+RepoRound does both, before the real interview does.
+
+## What it does
+
+| | |
+|---|---|
+| **Repo Review** | Scores a repo out of 100 in 6 categories (Security, Testing & CI, Code quality, Documentation, Project hygiene, Recruiter appeal) and lists every problem with a concrete fix, sorted by impact. Links go straight to the line on GitHub. |
+| **AI code review** | An AI senior engineer reads the key files and finds what static checks can't: design problems, missing validation, weak error handling. Files it names are checked against the repo, so made-up claims are flagged. |
+| **Whole-profile review** | Type your username: every public repo is reviewed, with a portfolio score, which 4 repos to pin, which to archive, and a warning if any repo leaks API keys. |
+| **Mock interview** | 6 round types: full interview, project deep-dive, code review grilling (your weak spots become questions), scale it 10x, client round (FDE), and resume vs code. Answer by voice (Chrome/Edge) or text. |
+| **Like a real interviewer** | Vague answers get a follow-up question. Every answer gets a score, what was good, what was missing, and how a strong candidate would answer *about this code*. Feedback in English, Telugu, Hindi, Tamil and more. |
+| **Resume vs code** | Upload your resume: skills no repo uses and numbers the code doesn't prove ("94 tests") are found and turned into interview questions. |
+| **Progress** | Review again after fixing and see the score go up; interview scores are charted over time. |
+| **Works without AI** | No key? You still get the full static review, questions built from your findings, and a self-scoring checklist. |
+
+<table><tr>
+<td width="50%"><img src="docs/interview.jpg" alt="Interview answer scored 6/10 with good and missing points and a model answer"/></td>
+<td width="50%"><img src="docs/report.jpg" alt="Interview report: overall score, verdict, four skill scores and a study plan"/></td>
+</tr></table>
+
+## How it works
+
+```mermaid
+flowchart LR
+  A[GitHub repo or local folder] -->|git clone --depth 1, never run| B[Scanner]
+  B --> C[Static checks<br/>ruff · secrets · README · CI · hygiene]
+  C --> D[Score + fix list]
+  B --> E[Digest: stack, endpoints,<br/>key files, findings]
+  E --> F[AI code review]
+  E --> G[Interviewer]
+  D --> G
+  H[Resume] --> I[Resume vs code check] --> G
+  G -->|answer| J[Scored against the real code]
+  J -->|vague| K[Follow-up question]
+  J --> L[Report + study plan]
+```
+
+- **The code is only read, never run.** Repos are downloaded with `git clone --depth 1` (no symlinks, no hooks), or as a tarball that is extracted safely (no paths outside the folder, size limits).
+- **Static first, AI second.** Every score comes from deterministic checks you can verify. The AI adds the human-level review and writes questions; if it's busy or there's no key, everything still works.
+- **Free AI that doesn't break.** Gemini first, Groq as backup. Busy models (429/503) and retired ones (404) are skipped automatically; the app never crashes on an AI error.
+- **Security of the app itself:** answers are treated as data, not instructions (prompt-injection guard), local folders can't be read when hosted publicly, and POSTs are rate-limited per IP.
+
+## Run it
+
+```bash
+git clone https://github.com/elijaharasavilli/reporound && cd reporound
+python -m venv .venv && .venv\Scripts\activate      # Mac/Linux: source .venv/bin/activate
+pip install -e .
+copy .env.example .env                              # Mac/Linux: cp; add a free Gemini key
+reporound                                           # opens http://127.0.0.1:8090
+```
+
+From the terminal:
+
+```bash
+reporound review elijaharasavilli/chaosllm          # one repo
+reporound review C:\Projects\my-app                 # a folder on your computer, before you push
+reporound profile elijaharasavilli                  # every public repo + portfolio score
+reporound review . --md > FIXES.md                  # fix list as a Markdown checklist
+reporound review . --no-ai --fail-under 85          # CI gate: fail the build below 85
+```
+
+## Tests
+
+```bash
+pip install -e ".[dev]" && pytest -q
+```
+
+34 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
+the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
+end to end, and the CLI. CI runs on Linux and Windows with Python 3.10 and 3.12, and **RepoRound reviews
+its own code on every push** and fails below 85/100.
+
+## Project layout
+
+| Path | What |
+|---|---|
+| `reporound/github.py` | List repos, repo details, safe download |
+| `reporound/scan.py` | Walk files, languages, tests (respects .gitignore for local folders) |
+| `reporound/review.py`, `rules.py` | The checks, the scoring and the rule tables |
+| `reporound/digest.py` | What the interviewer knows: stack, endpoints, key code |
+| `reporound/llm.py` | Gemini → Groq client that never raises |
+| `reporound/interview.py` | Questions, follow-ups, scoring, report (AI and no-AI) |
+| `reporound/resume.py` | Resume vs code |
+| `reporound/service.py`, `store.py` | Glue, background jobs, SQLite history |
+| `reporound/web.py`, `static/` | FastAPI + the single-page UI (no build step, fonts bundled) |
+| `reporound/cli.py` | Command line |
+
+Built by [Elijah Arasavilli](https://github.com/elijaharasavilli). MIT licence.

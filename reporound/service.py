@@ -1,0 +1,233 @@
+"""Glue: download → scan → review → AI code review → save. Used by both the web app and the CLI."""
+from __future__ import annotations
+
+import shutil
+import tempfile
+import threading
+import time
+import uuid
+from dataclasses import asdict
+from pathlib import Path
+
+from . import github
+from .config import Settings, settings
+from .digest import build as build_digest
+from .interview import Interviewer, RepoContext
+from .llm import AI
+from .resume import check as resume_check
+from .review import Review, review
+from .scan import scan
+from .store import Store
+
+
+def ai_code_review(ai: AI, digest: str, rv: Review, language: str = "English", paths: list[str] | None = None) -> dict | None:
+    """The part static checks can't do: an AI senior engineer reads the code and lists real drawbacks."""
+    system = ("You are a strict but kind senior engineer reviewing a student's GitHub repo before job interviews. "
+              "Static checks already found the problems listed in the digest; do NOT repeat them. Find what only a human "
+              "reviewer finds: design and architecture problems, missing validation, weak error handling, race conditions, "
+              "unclear naming, missing pieces a real product needs, and things an interviewer will attack. Every point must "
+              "name a real file (and function if possible) from the code shown. Never invent files.\n"
+              f"Write in simple {language} (technical words in English).\n"
+              "Return JSON: {\"verdict\":\"2 sentences: overall impression as an interviewer\","
+              "\"drawbacks\":[{\"title\":\"short\",\"file\":\"path\",\"severity\":\"high|medium|low\",\"why\":\"1-2 sentences\","
+              "\"fix\":\"1-2 sentences, concrete\"}],\"missing\":[\"things a real product of this kind usually has but this repo lacks\"],"
+              "\"interview_questions\":[\"3 questions an interviewer will surely ask after seeing this code\"],"
+              "\"best_part\":\"the most impressive thing in this code, 1 sentence\"}\n4-7 drawbacks, 2-4 missing.")
+    r = ai.chat_json(system, digest, max_tokens=2500, required=("drawbacks",))
+    if not r:
+        return None
+    d = r.data
+    known = set(paths or [])
+    drawbacks = []
+    for x in (d.get("drawbacks") or [])[:8]:
+        if not isinstance(x, dict) or not x.get("title"):
+            continue
+        sev = x.get("severity") if x.get("severity") in ("high", "medium", "low") else "medium"
+        f = str(x.get("file") or "")
+        drawbacks.append({"title": str(x["title"])[:140], "file": f[:200], "file_seen": (f.split(":")[0].strip("`/ ") in known) if known else True,
+                          "severity": sev, "why": str(x.get("why", ""))[:500], "fix": str(x.get("fix", ""))[:500]})
+    return {"verdict": str(d.get("verdict", ""))[:600], "drawbacks": drawbacks,
+            "missing": [str(x)[:200] for x in (d.get("missing") or [])][:5],
+            "interview_questions": [str(x)[:300] for x in (d.get("interview_questions") or [])][:4],
+            "best_part": str(d.get("best_part", ""))[:300], "by": f"{r.provider}:{r.model}"}
+
+
+class App:
+    def __init__(self, cfg: Settings | None = None, ai: AI | None = None, store: Store | None = None,
+                 http_client=None):
+        self.cfg = cfg or settings()
+        self.ai = ai or AI(self.cfg)
+        self.store = store or Store(self.cfg.data_dir / "reporound.db")
+        self.interviewer = Interviewer(self.ai)
+        self.http_client = http_client  # injectable for tests
+        self.jobs: dict[str, dict] = {}
+        self.lock = threading.Lock()
+
+    # ------------------------------------------------------------ reviews
+    def _finish_review(self, path: Path, info: github.RepoInfo, use_ai: bool, language: str) -> dict:
+        s = scan(path, self.cfg.max_files)
+        rv = review(s, info)
+        dg = build_digest(s, rv)
+        if use_ai and self.ai.enabled:
+            ai = ai_code_review(self.ai, dg.text, rv, language, s.all_paths)
+            if ai:
+                rv.ai_summary = ai["verdict"]
+        else:
+            ai = None
+        data = rv.to_dict()
+        data["ai"] = ai
+        data["stack"] = dg.stack
+        data["key_files"] = dg.key_files
+        data["info"] = asdict(info)
+        rid = uuid.uuid4().hex[:12]
+        prev = self.store.latest_review(rv.repo)
+        data["previous_score"] = prev["score"] if prev else None
+        self.store.save_review(rid, rv.repo, rv.score, data, dg.text, dg.stack)
+        return {"id": rid, "repo": rv.repo, "score": rv.score, "data": data}
+
+    def review_repo(self, ref: str, use_ai: bool = True, language: str = "English", info: github.RepoInfo | None = None) -> dict:
+        owner, name = github.parse_repo(ref)
+        info = info or github.repo_info(owner, name, self.cfg.github_token, client=self.http_client)
+        owner, name = info.owner or owner, info.name or name
+        tmp = Path(tempfile.mkdtemp(prefix="reporound-"))
+        try:
+            path = github.download(owner, name, tmp / "code", self.cfg.github_token, self.cfg.max_repo_mb)
+            return self._finish_review(path, info, use_ai, language)
+        finally:
+            shutil.rmtree(tmp, ignore_errors=True)
+
+    def review_local(self, folder: str, use_ai: bool = True, language: str = "English") -> dict:
+        p = Path(folder).expanduser().resolve()
+        if not p.is_dir():
+            raise github.GitHubError(f"Folder not found: {folder}")
+        return self._finish_review(p, github.RepoInfo(owner="local", name=p.name), use_ai, language)
+
+    def portfolio(self, results: list[dict]) -> dict:
+        """Across all repos: average score, what to pin on your profile, what to fix first."""
+        ok = [r for r in results if "score" in r]
+        if not ok:
+            return {}
+        ranked = sorted(ok, key=lambda r: -r["score"])
+        fixes = []
+        for r in ranked[:4]:
+            for f in r["data"]["findings"][:6]:
+                if f["severity"] == "high":
+                    fixes.append({"repo": r["repo"], "title": f["title"], "fix": f["fix"], "cost": f["cost"]})
+        fixes.sort(key=lambda f: -f["cost"])
+        return {"average": round(sum(r["score"] for r in ok) / len(ok)), "count": len(ok),
+                "pin": [r["repo"] for r in ranked if r["score"] >= 55][:4], "hide": [r["repo"] for r in ranked if r["score"] < 40][:6],
+                "fix_first": fixes[:6],
+                "secrets": [r["repo"] for r in ok if any(f["id"] in ("secrets", "env-committed") for f in r["data"]["findings"])]}
+
+    # ------------------------------------------------------------ background jobs (the web app polls these)
+    def start_job(self, kind: str, **kw) -> str:
+        jid = uuid.uuid4().hex[:10]
+        job = {"id": jid, "kind": kind, "status": "running", "done": 0, "total": 1, "current": "", "results": [],
+               "error": "", "started": time.time()}
+        with self.lock:
+            self.jobs[jid] = job
+            if len(self.jobs) > 200:
+                for k in sorted(self.jobs, key=lambda k: self.jobs[k]["started"])[:50]:
+                    self.jobs.pop(k, None)
+        threading.Thread(target=self._run_job, args=(job, kind, kw), daemon=True).start()
+        return jid
+
+    def _run_job(self, job: dict, kind: str, kw: dict) -> None:
+        try:
+            if kind == "repo":
+                job["current"] = kw["ref"]
+                r = self.review_repo(kw["ref"], kw.get("use_ai", True), kw.get("language", "English"))
+                job["results"].append(self.brief(r))
+            elif kind == "local":
+                job["current"] = kw["path"]
+                job["results"].append(self.brief(self.review_local(kw["path"], kw.get("use_ai", True), kw.get("language", "English"))))
+            elif kind == "user":
+                repos = github.list_repos(kw["user"], self.cfg.github_token, kw.get("forks", False), client=self.http_client)
+                repos = [r for r in repos if not r.archived][: kw.get("limit", 12)]
+                job["total"] = max(len(repos), 1)
+                if not repos:
+                    raise github.GitHubError(f"{kw['user']} has no public repos (forks are skipped).")
+                full = []
+                for info in repos:
+                    job["current"] = info.full_name
+                    try:
+                        # AI review only for the top repos, to stay inside free AI limits
+                        r = self.review_repo(info.full_name, kw.get("use_ai", True) and len(full) < kw.get("ai_limit", 5),
+                                             kw.get("language", "English"), info=info)
+                        full.append(r)
+                        job["results"].append(self.brief(r))
+                    except github.GitHubError as e:
+                        job["results"].append({"repo": info.full_name, "error": str(e)})
+                    job["done"] += 1
+                job["portfolio"] = self.portfolio(full)
+            job["status"] = "done"
+            job["done"] = job["total"]
+        except github.GitHubError as e:
+            job["status"], job["error"] = "error", str(e)
+        except Exception as e:  # noqa: BLE001 - the page must always get an answer
+            job["status"], job["error"] = "error", f"Something went wrong: {type(e).__name__}: {e}"[:400]
+
+    @staticmethod
+    def brief(r: dict) -> dict:
+        d = r["data"]
+        return {"id": r["id"], "repo": r["repo"], "score": r["score"], "grade": d["grade"], "previous_score": d.get("previous_score"),
+                "high": sum(1 for f in d["findings"] if f["severity"] == "high"), "issues": len(d["findings"]),
+                "description": d["info"].get("description", ""), "stack": d.get("stack", [])[:6],
+                "language": d["stats"].get("main_language", "")}
+
+    def job(self, jid: str) -> dict | None:
+        return self.jobs.get(jid)
+
+    # ------------------------------------------------------------ interviews
+    def contexts(self, review_ids: list[str]) -> list[RepoContext]:
+        out = []
+        for rid in review_ids[:3]:
+            r = self.store.review(rid)
+            if r:
+                out.append(RepoContext(r["repo"], r["digest"], r["data"]["findings"], r["stack"], r["data"]["stats"]))
+        return out
+
+    def start_interview(self, review_ids: list[str], round_type: str = "mixed", length: str = "standard",
+                        level: str = "fresher", language: str = "English", resume_text: str = "") -> dict:
+        ctxs = self.contexts(review_ids)
+        if not ctxs:
+            raise ValueError("Review at least one repo first, then start the interview.")
+        rc = None
+        if resume_text.strip():
+            rc = resume_check(resume_text, {c.repo: c.stack for c in ctxs}, {c.repo: c.stats.get("tests", 0) for c in ctxs}).to_dict()
+        s = self.interviewer.start(ctxs, round_type, length, level, language, rc)
+        s["review_ids"] = review_ids[:3]
+        self.store.save_session(s)
+        return s
+
+    def _session(self, sid: str) -> dict:
+        s = self.store.session(sid)
+        if not s:
+            raise ValueError("Interview not found.")
+        return s
+
+    def answer(self, sid: str, qid: str, text: str, seconds: float = 0) -> dict:
+        s = self._session(sid)
+        ctxs = {c.repo: c for c in self.contexts(s.get("review_ids", []))}
+        self.interviewer.answer(s, qid, text, ctxs, seconds)
+        self.store.save_session(s)
+        return s
+
+    def self_score(self, sid: str, qid: str, score: int) -> dict:
+        s = self._session(sid)
+        self.interviewer.self_score(s, qid, score)
+        self.store.save_session(s)
+        return s
+
+    def skip(self, sid: str, qid: str) -> dict:
+        s = self._session(sid)
+        self.interviewer.skip(s, qid)
+        self.store.save_session(s)
+        return s
+
+    def finish(self, sid: str) -> dict:
+        s = self._session(sid)
+        if s["status"] != "done":
+            self.interviewer.finish(s)
+            self.store.save_session(s)
+        return s

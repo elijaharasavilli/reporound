@@ -1,0 +1,242 @@
+"""The web app: FastAPI JSON API + the single-page UI in static/."""
+from __future__ import annotations
+
+import os
+import time
+from collections import defaultdict, deque
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+
+from . import __version__
+from .github import GitHubError, parse_repo, parse_user
+from .interview import KIND_LABEL, ROUNDS
+from .report_md import interview_markdown, review_markdown
+from .resume import pdf_text
+from .service import App
+
+STATIC = Path(__file__).parent / "static"
+LANGUAGES = ["English", "Telugu", "Hindi", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali"]
+
+
+class ReviewIn(BaseModel):
+    target: str = Field(min_length=1, max_length=300)  # repo link, owner/repo, username, or a local folder
+    mode: str = "auto"  # auto | repo | user | local
+    use_ai: bool = True
+    language: str = "English"
+    limit: int = Field(12, ge=1, le=30)
+
+
+class StartIn(BaseModel):
+    review_ids: list[str] = Field(min_length=1, max_length=3)
+    round: str = "mixed"
+    length: str = "standard"
+    level: str = "fresher"
+    language: str = "English"
+    resume_text: str = Field("", max_length=20000)
+
+
+class AnswerIn(BaseModel):
+    qid: str
+    answer: str = Field("", max_length=6000)
+    seconds: float = 0
+
+
+class ScoreIn(BaseModel):
+    qid: str
+    score: int = Field(ge=0, le=10)
+
+
+class QidIn(BaseModel):
+    qid: str
+
+
+def public_session(s: dict) -> dict:
+    """Hide the 'strong answer' checklist until a question is answered (no peeking)."""
+    out = dict(s)
+    out["questions"] = [q if q.get("eval") else {k: v for k, v in q.items() if k != "ideal"} for q in s["questions"]]
+    for q in out["questions"]:
+        q["kind_label"] = KIND_LABEL.get(q["kind"], q["kind"])
+    return out
+
+
+router = APIRouter()
+
+
+def core(request: Request) -> App:
+    return request.app.state.core
+
+
+def is_public() -> bool:
+    return os.environ.get("REPOROUND_PUBLIC", "") == "1"
+
+
+def guard(fn, *a, **kw):
+    """Turn expected problems (bad input, GitHub errors) into a clear 400 message for the page."""
+    try:
+        return fn(*a, **kw)
+    except (ValueError, GitHubError) as e:
+        raise HTTPException(400, str(e)) from e
+
+
+def detect_mode(target: str, mode: str) -> str:
+    if mode != "auto":
+        return mode
+    if not is_public() and Path(target).expanduser().is_dir() and (":" in target[:3] or target.startswith(("/", "~", "."))):
+        return "local"
+    bare = target.replace("https://", "").replace("http://", "").replace("github.com/", "").strip("/")
+    return "repo" if "/" in bare else "user"
+
+
+def _found(item, what: str):
+    if not item:
+        raise HTTPException(404, f"{what} not found.")
+    return item
+
+
+@router.get("/api/status")
+def status(c: App = Depends(core)):
+    return {"version": __version__, "ai": c.ai.enabled, "providers": [p.name for p in c.cfg.providers],
+            "github_token": bool(c.cfg.github_token), "local_allowed": not is_public(), "languages": LANGUAGES,
+            "rounds": {k: v[0] for k, v in ROUNDS.items()}}
+
+
+@router.post("/api/review")
+def start_review(body: ReviewIn, c: App = Depends(core)):
+    t = body.target.strip()
+    mode = detect_mode(t, body.mode)
+    common = {"use_ai": body.use_ai, "language": body.language}
+    if mode == "local":
+        if is_public():
+            raise HTTPException(400, "Reviewing local folders only works when you run RepoRound on your own computer.")
+        return {"job": c.start_job("local", path=t, **common), "mode": mode}
+    if mode == "repo":
+        guard(parse_repo, t)
+        return {"job": c.start_job("repo", ref=t, **common), "mode": mode}
+    guard(parse_user, t)
+    return {"job": c.start_job("user", user=t, limit=body.limit, **common), "mode": "user"}
+
+
+@router.get("/api/jobs/{jid}")
+def job(jid: str, c: App = Depends(core)):
+    j = c.job(jid)
+    if not j:
+        raise HTTPException(404, "Job not found (the server may have restarted). Start again.")
+    return j
+
+
+@router.get("/api/reviews")
+def reviews(c: App = Depends(core)):
+    return c.store.reviews()
+
+
+@router.get("/api/reviews/{rid}")
+def review(rid: str, c: App = Depends(core)):
+    r = _found(c.store.review(rid), "Review")
+    r.pop("digest", None)
+    return r
+
+
+@router.get("/api/reviews/{rid}/markdown", response_class=PlainTextResponse)
+def review_md(rid: str, c: App = Depends(core)):
+    return review_markdown(_found(c.store.review(rid), "Review"))
+
+
+@router.post("/api/resume")
+async def resume(file: UploadFile = File(...)):
+    data = await file.read(5_000_001)
+    if len(data) > 5_000_000:
+        raise HTTPException(400, "PDF is over 5 MB.")
+    is_pdf = (file.filename or "").lower().endswith(".pdf") or data[:4] == b"%PDF"
+    text = guard(pdf_text, data) if is_pdf else data.decode("utf-8", errors="ignore")
+    if len(text.strip()) < 50:
+        raise HTTPException(400, "Couldn't find text in this file. If it's a scanned PDF, paste the text instead.")
+    return {"text": text[:20000]}
+
+
+@router.post("/api/interviews")
+def start(body: StartIn, c: App = Depends(core)):
+    lang = body.language if body.language in LANGUAGES else "English"
+    return public_session(guard(c.start_interview, body.review_ids, body.round, body.length, body.level, lang, body.resume_text))
+
+
+@router.get("/api/interviews")
+def sessions(c: App = Depends(core)):
+    return c.store.sessions()
+
+
+@router.get("/api/interviews/{sid}")
+def session(sid: str, c: App = Depends(core)):
+    return public_session(_found(c.store.session(sid), "Interview"))
+
+
+@router.get("/api/interviews/{sid}/markdown", response_class=PlainTextResponse)
+def session_md(sid: str, c: App = Depends(core)):
+    return interview_markdown(_found(c.store.session(sid), "Interview"))
+
+
+@router.post("/api/interviews/{sid}/answer")
+def answer(sid: str, body: AnswerIn, c: App = Depends(core)):
+    return public_session(guard(c.answer, sid, body.qid, body.answer, body.seconds))
+
+
+@router.post("/api/interviews/{sid}/self-score")
+def self_score(sid: str, body: ScoreIn, c: App = Depends(core)):
+    return public_session(guard(c.self_score, sid, body.qid, body.score))
+
+
+@router.post("/api/interviews/{sid}/skip")
+def skip(sid: str, body: QidIn, c: App = Depends(core)):
+    return public_session(guard(c.skip, sid, body.qid))
+
+
+@router.post("/api/interviews/{sid}/finish")
+def finish(sid: str, c: App = Depends(core)):
+    return public_session(guard(c.finish, sid))
+
+
+@router.delete("/api/interviews/{sid}")
+def delete(sid: str, c: App = Depends(core)):
+    c.store.delete_session(sid)
+    return {"ok": True}
+
+
+@router.get("/health")
+def health():
+    return {"ok": True}
+
+
+@router.get("/")
+def index():
+    return FileResponse(STATIC / "index.html", headers={"Cache-Control": "no-cache"})
+
+
+class RateLimit:
+    """Per-IP limit on POST requests (N per minute), so a public copy can't be spammed."""
+
+    def __init__(self, per_min: int):
+        self.per_min = per_min
+        self.hits: dict[str, deque] = defaultdict(deque)
+
+    async def __call__(self, request: Request, call_next):
+        if request.method == "POST" and self.per_min > 0:
+            ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+            q, now = self.hits[ip], time.monotonic()
+            while q and now - q[0] > 60:
+                q.popleft()
+            if len(q) >= self.per_min:
+                return JSONResponse({"detail": "Too many requests. Wait a minute."}, status_code=429)
+            q.append(now)
+        return await call_next(request)
+
+
+def create_app(app_state: App | None = None) -> FastAPI:
+    api = FastAPI(title="RepoRound", version=__version__, docs_url="/api/docs")
+    api.state.core = app_state or App()
+    api.middleware("http")(RateLimit(int(os.environ.get("REPOROUND_RATE_PER_MIN", "40"))))
+    api.include_router(router)
+    api.mount("/static", StaticFiles(directory=STATIC), name="static")
+    return api

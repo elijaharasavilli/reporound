@@ -1,0 +1,16 @@
+# Optional: host RepoRound online for friends. Free plan sleeps when idle and forgets data on restart.
+services:
+  - type: web
+    name: reporound
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GROQ_API_KEY
+        sync: false
+      - key: GITHUB_TOKEN
+        sync: false
+      - key: REPOROUND_RATE_PER_MIN
+        value: "20"

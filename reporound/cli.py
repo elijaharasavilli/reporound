@@ -1,0 +1,157 @@
+"""Command line.
+
+    reporound                         start the web app at http://127.0.0.1:8090 (opens your browser)
+    reporound review owner/repo       review one repo in the terminal
+    reporound review C:\\Projects\\aid  review a folder on your computer (before you push!)
+    reporound profile username        review all your public repos and get a portfolio score
+    reporound review owner/repo --md  print the fix checklist as Markdown (paste into a GitHub issue)
+    reporound review owner/repo --fail-under 70    exit 1 if the score is below 70 (for CI)
+"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from pathlib import Path
+
+from .github import GitHubError
+
+C = {"high": "\033[91m", "medium": "\033[93m", "low": "\033[90m", "ok": "\033[92m", "b": "\033[1m", "x": "\033[0m", "lime": "\033[38;5;154m"}
+
+
+def _color() -> bool:
+    if os.environ.get("NO_COLOR") or not sys.stdout.isatty():
+        return False
+    if os.name == "nt":
+        os.system("")  # noqa: S605 S607 - fixed string, turns on ANSI colours in Windows terminals  # nosec B605
+    return True
+
+
+def paint(text: str, key: str, on: bool) -> str:
+    return f"{C[key]}{text}{C['x']}" if on else text
+
+
+def print_review(r: dict, on: bool) -> None:
+    d = r["data"]
+    score_key = "ok" if d["score"] >= 70 else "medium" if d["score"] >= 50 else "high"
+    print()
+    print(paint(f"  {d['repo']}", "b", on) + "   " + paint(f"{d['score']}/100 ({d['grade']})", score_key, on)
+          + (f"   was {d['previous_score']}" if d.get("previous_score") is not None else ""))
+    for k, v in d["categories"].items():
+        filled = round(10 * v["score"] / v["max"])
+        print(f"  {k:<18} {paint('█' * filled, 'lime', on)}{'░' * (10 - filled)} {v['score']:g}/{v['max']}")
+    for s in d["strengths"]:
+        print(paint("  ✓ ", "ok", on) + s)
+    ai = d.get("ai") or {}
+    if ai.get("verdict"):
+        print("\n  " + paint("Interviewer's impression: ", "b", on) + ai["verdict"])
+    print("\n" + paint("  Fix list", "b", on))
+    for i, f in enumerate(d["findings"], 1):
+        print(f"  {i:>2}. " + paint(f"[{f['severity']}]", f["severity"], on) + f" {f['title']}")
+        print(f"      Fix: {f['fix']}")
+        if f["where"]:
+            print(paint(f"      at {', '.join(f['where'][:3])}", "low", on))
+    for x in ai.get("drawbacks", []):
+        print("   • " + paint(f"[AI · {x['severity']}]", x["severity"], on) + f" {x['title']} ({x['file']})\n      Fix: {x['fix']}")
+    if ai.get("interview_questions"):
+        print("\n" + paint("  They will ask you:", "b", on))
+        for q in ai["interview_questions"]:
+            print(f"   ? {q}")
+    print()
+
+
+def parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="reporound", description="Mock interviews about your own GitHub code, plus a Repo Review.")
+    sub = p.add_subparsers(dest="cmd")
+    w = sub.add_parser("web", help="start the web app (default)")
+    w.add_argument("--port", type=int, default=int(os.environ.get("PORT", "8090")))
+    w.add_argument("--host", default=os.environ.get("HOST", "127.0.0.1"))
+    w.add_argument("--no-browser", action="store_true")
+    r = sub.add_parser("review", help="review one repo (owner/repo, a GitHub link, or a local folder)")
+    r.add_argument("target")
+    r.add_argument("--no-ai", action="store_true", help="skip the AI code review")
+    r.add_argument("--md", action="store_true", help="print Markdown instead")
+    r.add_argument("--language", default="English")
+    r.add_argument("--fail-under", type=int, default=0, help="exit with code 1 if the score is lower (CI gate)")
+    pr = sub.add_parser("profile", help="review all public repos of a GitHub user")
+    pr.add_argument("user")
+    pr.add_argument("--limit", type=int, default=12)
+    pr.add_argument("--no-ai", action="store_true")
+    return p
+
+
+def cmd_web(a: argparse.Namespace) -> int:
+    import threading
+    import webbrowser
+
+    import uvicorn
+
+    from .web import create_app
+    port = getattr(a, "port", int(os.environ.get("PORT", "8090")))
+    host = getattr(a, "host", os.environ.get("HOST", "127.0.0.1"))
+    url = f"http://{'127.0.0.1' if host in ('0.0.0.0', '::') else host}:{port}"  # noqa: S104 - display only
+    print(f"\n  RepoRound is running at {url}\n  Press Ctrl+C to stop.\n")
+    if not getattr(a, "no_browser", False) and not os.environ.get("REPOROUND_PUBLIC"):
+        threading.Timer(1.5, lambda: webbrowser.open(url)).start()
+    uvicorn.run(create_app(), host=host, port=port, log_level="warning")
+    return 0
+
+
+def cmd_review(app, a: argparse.Namespace, on: bool) -> int:
+    from .report_md import review_markdown
+    if not a.no_ai and not app.ai.enabled:
+        print("  (No AI key in .env, so this is the static review only. See START-HERE.md to add a free Gemini key.)")
+    is_local = Path(a.target).expanduser().is_dir()
+    r = app.review_local(a.target, not a.no_ai, a.language) if is_local else app.review_repo(a.target, not a.no_ai, a.language)
+    if a.md:
+        print(review_markdown(app.store.review(r["id"])), end="")
+    else:
+        print_review(r, on)
+    if a.fail_under and r["score"] < a.fail_under:
+        print(f"  Score {r['score']} is below --fail-under {a.fail_under}.")
+        return 1
+    return 0
+
+
+def cmd_profile(app, a: argparse.Namespace, on: bool) -> int:
+    from . import github
+    repos = [x for x in github.list_repos(a.user, app.cfg.github_token) if not x.archived][: a.limit]
+    print(f"\n  Reviewing {len(repos)} repos of {a.user}…")
+    results = []
+    for i, info in enumerate(repos):
+        try:
+            r = app.review_repo(info.full_name, not a.no_ai and i < 5, info=info)
+        except GitHubError as e:
+            print(f"   —      {info.name:<32} {e}")
+            continue
+        results.append(r)
+        d = r["data"]
+        print(f"  {d['score']:>3}/100 {d['grade']}  {info.name:<32} {sum(f['severity'] == 'high' for f in d['findings'])} high-priority issues")
+    pf = app.portfolio(results)
+    if pf:
+        print(paint(f"\n  Portfolio score: {pf['average']}/100 across {pf['count']} repos", "b", on))
+        print("  Pin these on your profile: " + (", ".join(x.split("/")[-1] for x in pf["pin"]) or "none yet, fix the urgent items first"))
+        if pf["secrets"]:
+            print(paint("  ⚠ Possible leaked secrets in: " + ", ".join(pf["secrets"]) + " (fix these today)", "high", on))
+        for f in pf["fix_first"][:5]:
+            print(f"   - {f['repo'].split('/')[-1]}: {f['title']}")
+    print("\n  Open the web app (run `reporound`) for full details and the interview.\n")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    a = parser().parse_args(argv)
+    if a.cmd in (None, "web"):
+        return cmd_web(a)
+    from .service import App
+    app = App()
+    on = _color() and not getattr(a, "md", False)
+    try:
+        return cmd_review(app, a, on) if a.cmd == "review" else cmd_profile(app, a, on)
+    except GitHubError as e:
+        print(f"  {e}")
+        return 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
