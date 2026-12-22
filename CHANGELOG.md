@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.0.2 (22 Dec 2026)
+
+- Fairer reviews of JavaScript and TypeScript repos, found by reviewing PathFinder:
+  - `bun run test` (and `bun test`, `yarn run test`, `pnpm run test`, `deno test`) now counts as CI running tests.
+  - Files written by tools (`*.gen.ts`, protobuf, Flutter codegen, or a header like "automatically generated")
+    are no longer checked for long files, `any` or copy-paste. They are still checked for leaked keys.
+  - A Firebase web config (`apiKey` next to an `authDomain` on firebaseapp.com) is not reported as a leaked key:
+    it is public by design and Firestore rules protect the data. Any other Google key is still caught.
+- 51 tests.
+
 ## 1.0.1 (22 Dec 2026)
 
 - One more false alarm fixed, found by reviewing CampusBot: two files that import the same long list of names

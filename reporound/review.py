@@ -68,6 +68,13 @@ def grade(score: float) -> str:
 # ------------------------------------------------------------------ secrets
 SECRET_RX = [(n, re.compile(p)) for n, p in SECRET_RULES]
 PLACEHOLDER = re.compile(r"(?i)x{6,}|your[_-]|example|dummy|placeholder|<|\.\.\.|changeme|fake|test")
+# A Firebase WEB config (apiKey next to an authDomain on firebaseapp.com) is public by design:
+# it only names the project, and Firestore rules protect the data. Google says it's safe to commit.
+FIREBASE_WEB_KEY = re.compile(r"""apiKey["']?\s*[:=]\s*["']AIza""")
+
+
+def _is_firebase_web_config(line: str, text: str) -> bool:
+    return bool(FIREBASE_WEB_KEY.search(line)) and "firebaseapp.com" in text
 TEXT_EXT = re.compile(r"\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|env|txt|md|sh|ps1|java|kt|go|rs|rb|php|cs|dart|html|ipynb|properties|xml|gradle)$|(^|/)\.env[^/]*$|(^|/)Dockerfile$", re.I)
 
 
@@ -82,7 +89,7 @@ def find_secrets(s: RepoScan) -> list[tuple[str, str]]:
                 continue
             for name, rx in SECRET_RX:
                 m = rx.search(line)
-                if m and not PLACEHOLDER.search(m.group(0)):
+                if m and not PLACEHOLDER.search(m.group(0)) and not _is_firebase_web_config(line, text):
                     hits.append((name, f"{rel}:{i}"))
     return hits
 
@@ -229,7 +236,7 @@ def count_tests(s: RepoScan) -> int:
     return n
 
 
-TEST_CMD = re.compile(r"pytest|unittest|npm (?:run )?test|yarn test|pnpm test|vitest|jest|go test|mvn |gradle|flutter test|cargo test|tox|nox|node --test|npm run check")
+TEST_CMD = re.compile(r"pytest|unittest|npm (?:run )?test|yarn (?:run )?test|pnpm (?:run )?test|bun (?:run )?test|deno test|vitest|jest|go test|mvn |gradle|flutter test|cargo test|tox|nox|node --test|npm run check")
 
 
 # ------------------------------------------------------------------ README
