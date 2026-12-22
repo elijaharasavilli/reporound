@@ -514,12 +514,16 @@ def _recruiter(c: _Ctx) -> None:
     if info.pushed_at and not info.topics:
         add("no-topics", "Recruiter appeal", "low", "No topics on GitHub", "Topics make the repo show up in GitHub search.",
             "Add 5-8 topics in About (e.g. python, fastapi, llm, telegram-bot).", 2)
-    if rd.get("exists") and not rd.get("live_demo") and not info.homepage:
-        add("no-live-demo", "Recruiter appeal", "medium", "No live demo link (in GitHub About or the README)",
-            "Recruiters rarely clone a repo; a link they can click is worth more than any text.",
-            "Deploy it free (Vercel, Render, Streamlit Cloud, GitHub Pages) and add the link to About and the README top.", 4)
-    elif rd.get("live_demo") or info.homepage:
+    if rd.get("live_demo") or info.homepage:
         good.append("Has a live demo link")
+    elif rd.get("video"):
+        # Bots, laptop tools and CLIs can't run on a website: a demo video is the proof a recruiter can click.
+        good.append("Has a demo video in the README")
+    elif rd.get("exists"):
+        add("no-live-demo", "Recruiter appeal", "medium", "No live demo link or demo video",
+            "Recruiters rarely clone a repo; a link they can click or a short video is worth more than any text.",
+            "Deploy it free (Vercel, Render, Streamlit Cloud, GitHub Pages) and add the link to About and the README top. "
+            "If it can't run on a website (a bot, a laptop tool), put a 1 minute demo video at the top of the README.", 4)
     if info.pushed_at:
         try:
             age = (now - datetime.fromisoformat(info.pushed_at.replace("Z", "+00:00"))).days

@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-52%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-58%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="Repo Review of ChaosLLM: score 85/100 with a title block, category bars and a fix list" width="100%" />
@@ -29,7 +29,7 @@ RepoRound does both, before the real interview does.
 | | |
 |---|---|
 | **Repo Review** | Scores a repo out of 100 in 6 categories (Security, Testing & CI, Code quality, Documentation, Project hygiene, Recruiter appeal) and lists every problem with a concrete fix, sorted by impact. Links go straight to the line on GitHub. |
-| **AI code review** | An AI senior engineer reads the key files and finds what static checks can't: design problems, missing validation, weak error handling. Files it names are checked against the repo, so made-up claims are flagged. |
+| **AI code review** | An AI senior engineer reads the key files and finds what static checks can't: design problems, missing validation, weak error handling. Then a second AI check reads the real code behind every claim: false ones are removed, and the rest are marked checked or not proven. |
 | **Whole-profile review** | Type your username: every public repo is reviewed, with a portfolio score, which 4 repos to pin, which to archive, and a warning if any repo leaks API keys. |
 | **Mock interview** | 6 round types: full interview, project deep-dive, code review grilling (your weak spots become questions), scale it 10x, client round (FDE), and resume vs code. Answer by voice (Chrome/Edge) or text. |
 | **Like a real interviewer** | Vague answers get a follow-up question. Every answer gets a score, what was good, what was missing, and how a strong candidate would answer *about this code*. Feedback in English, Telugu, Hindi, Tamil and more. |

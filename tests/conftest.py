@@ -98,6 +98,8 @@ class FakeAI:
         self.fail_models: dict[str, int] = {}  # model → status code to return
         self.score = 5
         self.followup = "Which exact function handles that, and what happens if it times out?"
+        self.checks: list | None = None  # answers for the second check pass (None = the check fails)
+        self.evidence = ""  # code the fake reviewer quotes for its first claim
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         body = json.loads(request.content)
@@ -119,8 +121,10 @@ class FakeAI:
             data = {"technical": 6, "communication": 7, "problem_solving": 5, "ownership": 6, "verdict": "Lean hire",
                     "summary": "Knows the code, needs more depth.", "strengths": ["clear"], "improve": ["name functions"],
                     "study_plan": [{"topic": "Error handling", "why": "vague", "practice": "add timeouts"}]}
+        elif "double-check another reviewer's claims" in system:
+            data = {"checks": self.checks} if self.checks is not None else {}
         elif "reviewing a student's GitHub repo" in system:
-            data = {"verdict": "Solid start.", "drawbacks": [{"title": "No input validation", "file": "app/main.py", "severity": "medium",
+            data = {"verdict": "Solid start.", "drawbacks": [{"title": "No input validation", "file": "app/main.py", "evidence": self.evidence, "severity": "medium",
                                                               "why": "x", "fix": "y"},
                                                              {"title": "Made up", "file": "nowhere.py", "severity": "low", "why": "x", "fix": "y"}],
                     "missing": ["auth"], "interview_questions": ["Why FastAPI?"], "best_part": "Clean API"}

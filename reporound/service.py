@@ -18,9 +18,11 @@ from .resume import check as resume_check
 from .review import Review, review
 from .scan import scan
 from .store import Store
+from .verify import verify_drawbacks
 
 
-def ai_code_review(ai: AI, digest: str, rv: Review, language: str = "English", paths: list[str] | None = None) -> dict | None:
+def ai_code_review(ai: AI, digest: str, rv: Review, language: str = "English", paths: list[str] | None = None,
+                   read=None) -> dict | None:
     """The part static checks can't do: an AI senior engineer reads the code and lists real drawbacks."""
     system = ("You are a strict but kind senior engineer reviewing a student's GitHub repo before job interviews. "
               "Static checks already found the problems listed in the digest; do NOT repeat them. Find what only a human "
@@ -29,7 +31,8 @@ def ai_code_review(ai: AI, digest: str, rv: Review, language: str = "English", p
               "name a real file (and function if possible) from the code shown. Never invent files.\n"
               f"Write in simple {language} (technical words in English).\n"
               "Return JSON: {\"verdict\":\"2 sentences: overall impression as an interviewer\","
-              "\"drawbacks\":[{\"title\":\"short\",\"file\":\"path\",\"severity\":\"high|medium|low\",\"why\":\"1-2 sentences\","
+              "\"drawbacks\":[{\"title\":\"short\",\"file\":\"path\",\"function\":\"name or empty\","
+              "\"evidence\":\"1-3 lines copied EXACTLY from the code shown that prove it\",\"severity\":\"high|medium|low\",\"why\":\"1-2 sentences\","
               "\"fix\":\"1-2 sentences, concrete\"}],\"missing\":[\"things a real product of this kind usually has but this repo lacks\"],"
               "\"interview_questions\":[\"3 questions an interviewer will surely ask after seeing this code\"],"
               "\"best_part\":\"the most impressive thing in this code, 1 sentence\"}\n4-7 drawbacks, 2-4 missing.")
@@ -45,8 +48,15 @@ def ai_code_review(ai: AI, digest: str, rv: Review, language: str = "English", p
         sev = x.get("severity") if x.get("severity") in ("high", "medium", "low") else "medium"
         f = str(x.get("file") or "")
         drawbacks.append({"title": str(x["title"])[:140], "file": f[:200], "file_seen": (f.split(":")[0].strip("`/ ") in known) if known else True,
-                          "severity": sev, "why": str(x.get("why", ""))[:500], "fix": str(x.get("fix", ""))[:500]})
+                          "severity": sev, "why": str(x.get("why", ""))[:500], "fix": str(x.get("fix", ""))[:500],
+                          "function": str(x.get("function") or "")[:120], "evidence": str(x.get("evidence") or "")[:600]})
+    # Second look: every claim is checked against the real code; false ones are removed.
+    checked = verify_drawbacks(ai, drawbacks, read) if read else {"kept": drawbacks, "dropped": [], "checked": False}
+    drawbacks = checked["kept"]
+    for x in drawbacks:
+        x.pop("evidence", None)
     return {"verdict": str(d.get("verdict", ""))[:600], "drawbacks": drawbacks,
+            "checked": checked["checked"], "dropped": checked["dropped"],
             "missing": [str(x)[:200] for x in (d.get("missing") or [])][:5],
             "interview_questions": [str(x)[:300] for x in (d.get("interview_questions") or [])][:4],
             "best_part": str(d.get("best_part", ""))[:300], "by": f"{r.provider}:{r.model}"}
@@ -69,7 +79,7 @@ class App:
         rv = review(s, info)
         dg = build_digest(s, rv)
         if use_ai and self.ai.enabled:
-            ai = ai_code_review(self.ai, dg.text, rv, language, s.all_paths)
+            ai = ai_code_review(self.ai, dg.text, rv, language, s.all_paths, read=s.text)
             if ai:
                 rv.ai_summary = ai["verdict"]
         else:

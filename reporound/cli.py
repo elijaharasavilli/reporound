@@ -32,6 +32,14 @@ def paint(text: str, key: str, on: bool) -> str:
     return f"{C[key]}{text}{C['x']}" if on else text
 
 
+def print_ai_points(ai: dict, on: bool) -> None:
+    for x in ai.get("drawbacks", []):
+        mark = {"real": " ✓ checked", "unsure": " ? not proven"}.get(x.get("check", ""), "")
+        print("   • " + paint(f"[AI · {x['severity']}{mark}]", x["severity"], on) + f" {x['title']} ({x['file']})\n      Fix: {x['fix']}")
+    if ai.get("dropped"):
+        print(paint(f"   ({len(ai['dropped'])} AI point(s) removed: the code already handles them)", "low", on))
+
+
 def print_review(r: dict, on: bool) -> None:
     d = r["data"]
     score_key = "ok" if d["score"] >= 70 else "medium" if d["score"] >= 50 else "high"
@@ -55,8 +63,7 @@ def print_review(r: dict, on: bool) -> None:
         print(f"      Fix: {f['fix']}")
         if f["where"]:
             print(paint(f"      at {', '.join(f['where'][:3])}", "low", on))
-    for x in ai.get("drawbacks", []):
-        print("   • " + paint(f"[AI · {x['severity']}]", x["severity"], on) + f" {x['title']} ({x['file']})\n      Fix: {x['fix']}")
+    print_ai_points(ai, on)
     if ai.get("interview_questions"):
         print("\n" + paint("  They will ask you:", "b", on))
         for q in ai["interview_questions"]:

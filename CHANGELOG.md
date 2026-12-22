@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.0.4 (22 Dec 2026)
+
+- A demo video in the README (a GitHub video upload, YouTube or Loom) now counts as the demo, found by reviewing
+  AutoReel: bots, laptop tools and CLIs can't run on a website, and a short video is the proof a recruiter can click.
+  Repos with neither a live link nor a video still get the finding, and its fix now says what to do for both kinds.
+- **The AI reviewer's claims are now checked against the code.** On real repos the first AI pass often "found"
+  problems the code already handles (a retry that was right there, a SQLite database the file never used). Now the
+  reviewer must quote the code that proves each point, and one more AI call gets every claim with the real lines
+  around it and answers real, false or unsure. False points are removed (listed under "The second check removed..."),
+  unsure ones are marked "Not proven by the code", and real ones say "Checked against the code". If the check
+  can't run, nothing is hidden.
+- 58 tests.
+
 ## 1.0.3 (22 Dec 2026)
 
 - Every review now saves which RepoRound version made it. The review page shows it, and the Markdown export

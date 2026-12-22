@@ -34,6 +34,13 @@ def _ai_sections(ai: dict) -> list[str]:
         for x in ai["drawbacks"]:
             out.append(f"- [ ] **{x['title']}** ({SEV.get(x['severity'], x['severity'])}) `{x['file']}`  ")
             out.append(f"  {x['why']}  \n  **Fix:** {x['fix']}")
+            if x.get("check") == "real":
+                out.append(f"  ✅ Checked against the code: {x.get('check_why', '')}")
+            elif x.get("check") == "unsure":
+                out.append(f"  ❔ Not proven by the code, check it yourself. {x.get('check_why', '')}")
+    if ai.get("dropped"):
+        out += ["", f"_The second check removed {len(ai['dropped'])} AI point(s) that the code already handles:_", ""]
+        out += [f"- ~~{x['title']}~~: {x['why']}" for x in ai["dropped"]]
     if ai.get("missing"):
         out += ["", "## Missing pieces", ""] + [f"- {m}" for m in ai["missing"]]
     if ai.get("interview_questions"):

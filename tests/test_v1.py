@@ -222,3 +222,63 @@ def test_review_says_which_reporound_made_it(app_noai, good_repo):
     assert r["data"]["version"] == __version__
     md = review_markdown({"created": 0, "data": r["data"]})
     assert md.rstrip().endswith(f"_Made with RepoRound {__version__}_")
+
+
+# ---------------------------------------------------------------- 1.0.4: a demo video counts for apps that can't run on a website
+def test_demo_video_counts_as_the_demo(tmp_path):
+    from .conftest import write
+    readme = "# Bot\n\nTurns videos into Reels.\n\n## Demo video\n\nhttps://github.com/user-attachments/assets/1a2b3c4d-0000-1111-2222-333344445555\n"
+    rv = _scan_review(write(tmp_path / "v", {"README.md": readme, "app.py": "x = 1\n"}))
+    assert "no-live-demo" not in {f.id for f in rv.findings}
+    assert "Has a demo video in the README" in rv.strengths
+    rv2 = _scan_review(write(tmp_path / "n", {"README.md": "# Bot\n\nTurns videos into Reels.\n", "app.py": "x = 1\n"}))
+    assert "no-live-demo" in {f.id for f in rv2.findings}
+
+
+# ---------------------------------------------------------------- 1.0.4: second check of the AI reviewer's claims
+def test_check_finds_the_quoted_code():
+    from reporound.verify import excerpt, find_line
+    code = "import json\n\n\ndef save(path, data):\n    tmp = path + '.part'\n    write(tmp, data)\n    replace(tmp, path)\n"
+    assert find_line(code, "    tmp = path + '.part'") == 4
+    assert find_line(code, "lock = FileLock(path)") is None
+    shown, found = excerpt(code, "replace(tmp, path)")
+    assert found and "7:     replace(tmp, path)" in shown
+    shown, found = excerpt(code, "nothing like this", function="save")
+    assert not found and "4: def save(path, data):" in shown
+
+
+def test_false_ai_claims_are_removed(app_ai, good_repo, fake_ai):
+    fake_ai.checks = [{"n": 1, "verdict": "false", "why": "items() already checks the input on line 5."}]
+    ai = app_ai.review_local(str(good_repo))["data"]["ai"]
+    assert ai["checked"] is True
+    assert [x["title"] for x in ai["dropped"]] == ["No input validation"]
+    assert [x["title"] for x in ai["drawbacks"]] == ["Made up"]  # its file doesn't exist, so it can't be checked
+    assert ai["drawbacks"][0]["check"] == "unsure"
+    assert "evidence" not in ai["drawbacks"][0]
+
+
+def test_real_claims_stay_and_say_so(app_ai, good_repo, fake_ai):
+    from reporound.report_md import review_markdown
+    fake_ai.checks = [{"n": 1, "verdict": "real", "why": "items() takes any input."}]
+    r = app_ai.review_local(str(good_repo))
+    first = r["data"]["ai"]["drawbacks"][0]
+    # The fake reviewer quoted no code, so even a 'real' answer stays a maybe.
+    assert first["title"] == "No input validation" and first["check"] == "unsure"
+    assert "Not proven by the code" in review_markdown({"created": 0, "data": r["data"]})
+
+
+def test_when_the_check_fails_nothing_is_hidden(app_ai, good_repo, fake_ai):
+    fake_ai.checks = None
+    ai = app_ai.review_local(str(good_repo))["data"]["ai"]
+    assert ai["checked"] is False and not ai["dropped"]
+    assert {x["title"] for x in ai["drawbacks"]} == {"No input validation", "Made up"}
+
+
+def test_real_claim_with_real_quoted_code_is_marked_checked(app_ai, good_repo, fake_ai):
+    fake_ai.evidence = "    return [{\"id\": 1}]"
+    fake_ai.checks = [{"n": 1, "verdict": "real", "why": "items() returns data without checking anything."}]
+    first = app_ai.review_local(str(good_repo))["data"]["ai"]["drawbacks"][0]
+    assert first["check"] == "real" and "returns data" in first["check_why"]
+    # what the checker saw: the real lines around the quote, with line numbers
+    sent = [c for c in fake_ai.calls if "double-check" in c["messages"][0]["content"]][-1]["messages"][1]["content"]
+    assert "Quoted code was found" in sent and "def items():" in sent
