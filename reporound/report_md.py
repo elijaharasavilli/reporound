@@ -58,7 +58,7 @@ def review_markdown(r: dict) -> str:
         out.append(f"  {f['detail']}  ")
         out.append(f"  **Fix:** {f['fix']}" + (f"  \n  Where: {', '.join('`' + w + '`' for w in f['where'][:4])}" if f["where"] else ""))
     out += _ai_sections(ai)
-    out += ["", "_Made with RepoRound_"]
+    out += ["", f"_Made with RepoRound {d['version']}_" if d.get("version") else "_Made with RepoRound_"]
     return "\n".join(out) + "\n"
 
 

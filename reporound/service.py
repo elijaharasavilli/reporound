@@ -9,7 +9,7 @@ import uuid
 from dataclasses import asdict
 from pathlib import Path
 
-from . import github
+from . import __version__, github
 from .config import Settings, settings
 from .digest import build as build_digest
 from .interview import Interviewer, RepoContext
@@ -79,6 +79,7 @@ class App:
         data["stack"] = dg.stack
         data["key_files"] = dg.key_files
         data["info"] = asdict(info)
+        data["version"] = __version__  # which RepoRound made this review (old servers keep old rules)
         rid = uuid.uuid4().hex[:12]
         prev = self.store.latest_review(rv.repo)
         data["previous_score"] = prev["score"] if prev else None

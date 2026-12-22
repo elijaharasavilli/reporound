@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-51%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-52%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="Repo Review of ChaosLLM: score 85/100 with a title block, category bars and a fix list" width="100%" />

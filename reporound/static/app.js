@@ -226,6 +226,7 @@ async function reviewPage(id) {
       <div class="tb-row"><span>Size</span><span>${d.stats.lines_of_code.toLocaleString()} lines, ${d.stats.tests} tests</span></div>
       <div class="tb-row"><span>Stack</span><span>${esc(stack.join(", ") || d.stats.main_language || "–")}</span></div>
       <div class="tb-row"><span>Reviewed</span><span>${ago(r.created)}</span></div>
+      ${d.version ? `<div class="tb-row"><span>RepoRound</span><span>${esc(d.version)}</span></div>` : ""}
       <div class="tb-cats">${cats}</div>
       <div class="tb-actions">
         <a class="btn" href="#/setup/${r.id}">Interview me on this repo</a>

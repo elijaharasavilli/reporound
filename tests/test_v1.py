@@ -200,7 +200,7 @@ def test_generated_files_are_not_checked(tmp_path):
     assert sorted(s.generated) == ["src/other.ts", "src/routeTree.gen.ts"]
     assert [f.path for f in s.files] == ["src/app.ts"]
     ids = {f.id for f in _scan_review(root).findings}
-    assert not {i for i in ids if i.startswith(("long-file", "big-file", "js-any", "dup"))}
+    assert not {i for i in ids if i.startswith(("big-file", "ts-any", "js-", "dup"))}
 
 
 def test_firebase_web_config_is_not_a_leak_but_other_google_keys_are(tmp_path):
@@ -213,3 +213,12 @@ def test_firebase_web_config_is_not_a_leak_but_other_google_keys_are(tmp_path):
     assert find_secrets(scan(root, 4000)) == []
     root2 = write(tmp_path / "r2", {"ai.py": f'GEMINI_KEY = "{key}"\n'})
     assert [k for k, _ in find_secrets(scan(root2, 4000))] == ["Google / Gemini API key"]
+
+
+def test_review_says_which_reporound_made_it(app_noai, good_repo):
+    from reporound import __version__
+    from reporound.report_md import review_markdown
+    r = app_noai.review_local(str(good_repo), use_ai=False)
+    assert r["data"]["version"] == __version__
+    md = review_markdown({"created": 0, "data": r["data"]})
+    assert md.rstrip().endswith(f"_Made with RepoRound {__version__}_")

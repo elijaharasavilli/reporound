@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.0.3 (22 Dec 2026)
+
+- Every review now saves which RepoRound version made it. The review page shows it, and the Markdown export
+  ends with "Made with RepoRound 1.0.3". If a fixed false alarm still shows up, the version tells you the
+  RepoRound you ran is an old copy that needs a restart or `pip install -e .`.
+- 52 tests.
+
 ## 1.0.2 (22 Dec 2026)
 
 - Fairer reviews of JavaScript and TypeScript repos, found by reviewing PathFinder:
