@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.0.1 (22 Dec 2026)
+
+- One more false alarm fixed, found by reviewing CampusBot: two files that import the same long list of names
+  (one name per line) were reported as copy-paste code. Import lists are skipped now; real copied code is still found.
+- 48 tests.
+
 ## 1.0.0 (22 Dec 2026)
 
 - **Fix prompts.** Every problem (and every AI reviewer finding) has a "Copy fix prompt" button: a ready prompt

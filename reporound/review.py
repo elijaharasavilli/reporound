@@ -176,14 +176,34 @@ def js_checks(s: RepoScan) -> dict[str, list[str]]:
     return hits
 
 
+def _comparable_lines(text: str) -> list[tuple[int, str]]:
+    """(line number, line) for the lines worth comparing: no comments, braces or imports.
+
+    A long import list written one name per line ("from .x import (" ... ")", or "import {" ... "} from") is
+    skipped too: two files that import the same names are not copy-paste code."""
+    out: list[tuple[int, str]] = []
+    closing = ""
+    for i, raw in enumerate(text.splitlines(), 1):
+        ln = raw.strip()
+        if closing:
+            if closing in ln:
+                closing = ""
+            continue
+        if ln.startswith(("import ", "from ")) and ln.endswith(("(", "{")):
+            closing = ")" if ln.endswith("(") else "}"
+            continue
+        if len(ln) > 3 and not ln.startswith(("#", "//", "import ", "from ", "*", "}", ")")):
+            out.append((i, ln))
+    return out
+
+
 def duplicates(s: RepoScan, window: int = 8) -> list[tuple[str, str]]:
     """Blocks of 8+ identical lines appearing in two places (copy-paste code)."""
     seen: dict[str, str] = {}
     dups: list[tuple[str, str]] = []
     reported: set[tuple[str, str]] = set()
     for f in s.source_files:
-        lines = [(i, ln.strip()) for i, ln in enumerate(s.text(f.path).splitlines(), 1)]
-        lines = [(i, ln) for i, ln in lines if len(ln) > 3 and not ln.startswith(("#", "//", "import ", "from ", "*", "}", ")"))]
+        lines = _comparable_lines(s.text(f.path))
         for k in range(len(lines) - window + 1):
             chunk = "\n".join(ln for _, ln in lines[k:k + window])
             h = hashlib.sha1(chunk.encode(), usedforsecurity=False).hexdigest()

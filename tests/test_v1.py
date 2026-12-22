@@ -157,3 +157,26 @@ def test_github_settings_get_steps_not_prompts():
     dup = {"id": "duplicates", "category": "Code quality", "severity": "low", "title": "Copy-pasted code", "detail": "d",
            "fix": "f", "where": ["core.py:23 = bot.py:31"]}
     assert "core.py:23 (same code as bot.py:31)" in finding_prompt("a/b", dup)
+
+
+def test_same_long_import_list_is_not_copy_paste(tmp_path):
+    from reporound.review import duplicates
+    from reporound.scan import scan
+
+    names = "".join(f"    Name{i},\n" for i in range(12))
+    (tmp_path / "a.py").write_text(f"from .things import (\n{names})\n\n\ndef a():\n    return 1\n")
+    (tmp_path / "b.py").write_text(f"from .things import (\n{names})\n\n\ndef b():\n    return 2\n")
+    (tmp_path / "c.js").write_text("import {\n" + "".join(f"  thing{i},\n" for i in range(12)) + "} from './x';\n")
+    (tmp_path / "d.js").write_text("import {\n" + "".join(f"  thing{i},\n" for i in range(12)) + "} from './x';\n")
+    assert duplicates(scan(tmp_path)) == []
+
+
+def test_real_copy_paste_is_still_found(tmp_path):
+    from reporound.review import duplicates
+    from reporound.scan import scan
+
+    body = "".join(f"    total = total + step_{i}(value)\n" for i in range(10))
+    for name in ("a", "b"):
+        (tmp_path / f"{name}.py").write_text(f"from .x import (\n    one,\n)\n\n\ndef {name}(value):\n    total = 0\n{body}    return total\n")
+    found = duplicates(scan(tmp_path))
+    assert len(found) == 1 and found[0][0].startswith("a.py") and found[0][1].startswith("b.py")
