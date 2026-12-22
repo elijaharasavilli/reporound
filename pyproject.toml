@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reporound"
-version = "1.0.4"
+version = "1.1.0"
 description = "A mock interviewer that reads your GitHub repos, plus a Repo Review that tells you what to fix first."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -21,10 +21,12 @@ dependencies = [
 keywords = ["interview", "code-review", "github", "llm", "career", "static-analysis"]
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+mcp = ["mcp>=2,<3"]
+dev = ["pytest>=8", "mcp>=2,<3"]
 
 [project.scripts]
 reporound = "reporound.cli:main"
+reporound-mcp = "reporound.mcp_server:main"
 
 [tool.setuptools.packages.find]
 include = ["reporound*"]

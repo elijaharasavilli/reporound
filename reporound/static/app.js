@@ -49,7 +49,19 @@ function stopAll() {
   if (recog) { try { recog.stop(); } catch {} recog = null; }
   if (window.speechSynthesis) speechSynthesis.cancel();
 }
-function render(html) { view.innerHTML = html; view.focus({ preventScroll: true }); window.scrollTo(0, 0); }
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+let revealer = null;
+function render(html) {
+  view.innerHTML = html; view.focus({ preventScroll: true }); window.scrollTo(0, 0);
+  // Sections fade up and the red pen draws as they scroll into view.
+  revealer?.disconnect();
+  const items = $$(".reveal", view);
+  if (!items.length) return;
+  if (reduced() || !("IntersectionObserver" in window)) { items.forEach((el) => el.classList.add("seen")); return; }
+  revealer = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { e.target.classList.add("seen"); revealer.unobserve(e.target); } }), { threshold: .18 });
+  items.forEach((el) => revealer.observe(el));
+}
+window.addEventListener("scroll", () => $("#top")?.classList.toggle("scrolled", window.scrollY > 8), { passive: true });
 function errorBox(e) { return `<div class="err" role="alert">${esc(e.message || e)}</div>`; }
 
 /* ---------------- router ---------------- */
@@ -57,6 +69,7 @@ async function route() {
   stopAll();
   const [, name = "", arg = ""] = location.hash.split("/");
   $$("[data-nav]").forEach((a) => a.classList.toggle("on", (a.dataset.nav === "history") === (name === "history")));
+  view.dataset.page = name || "home";
   try {
     if (!name) return await home();
     if (name === "job") return await job(arg);
@@ -77,7 +90,7 @@ function spark(history) {
   if (pts.length < 2) return "";
   const w = 90, h = 26, max = 100;
   const d = pts.map((v, i) => `${(i / (pts.length - 1)) * (w - 4) + 2},${h - 3 - (v / max) * (h - 6)}`).join(" ");
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-label="Score history: ${pts.join(", ")}"><polyline points="${d}" fill="none" stroke="var(--hi)" stroke-width="2"/></svg>`;
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" aria-label="Score history: ${pts.join(", ")}"><polyline points="${d}" fill="none" stroke="var(--red)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 async function home() {
@@ -85,34 +98,34 @@ async function home() {
   const langs = STATUS.languages.map((l) => `<option>${esc(l)}</option>`).join("");
   render(`
   <section class="hero">
-    <h1>Get interviewed on the code you actually wrote.</h1>
-    <p class="lede">RepoRound reads your GitHub repos like a senior engineer, lists what to fix before a recruiter sees it, then interviews you about your own files, by voice or text.</p>
-    <form class="ask" id="ask" autocomplete="off">
-      <label class="sr" for="target" hidden>GitHub username, repo link${STATUS.local_allowed ? " or folder" : ""}</label>
-      <input id="target" type="text" required placeholder="GitHub username, repo link${STATUS.local_allowed ? ", or a folder on this computer" : ""}" aria-label="GitHub username, repo link or folder">
-      <button class="btn" id="go">Review</button>
-    </form>
-    <div class="examples">Try: <button type="button" data-ex="elijaharasavilli">elijaharasavilli</button> (all repos) or <button type="button" data-ex="elijaharasavilli/chaosllm">elijaharasavilli/chaosllm</button></div>
-    <div class="ask-opts">
-      <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI code review ${STATUS.ai ? "" : "(add a free Gemini key to turn on)"}</label>
-      <label class="check">Feedback in <select id="lang" aria-label="Feedback language">${langs}</select></label>
+    <div class="hero-copy">
+      <p class="kicker">Code review · score · mock interview</p>
+      <h1>Your code, marked up like a <span class="u-pen">real<svg viewBox="0 0 400 26" preserveAspectRatio="none" aria-hidden="true"><path class="draw" d="M4 16 C 90 4, 230 24, 396 8" fill="none" stroke="#C8321E" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg></span> review.</h1>
+      <p class="lede">RepoRound reads your GitHub like a senior engineer with a red pen. It circles the exact lines to fix, scores the repo, then interviews you on the code you actually wrote.</p>
+      <form class="ask" id="ask" autocomplete="off">
+        <label class="sr" for="target">GitHub username, repo link${STATUS.local_allowed ? " or folder" : ""}</label>
+        <input id="target" type="text" required placeholder="github.com/your-name" aria-label="GitHub username, repo link or folder">
+        <button class="btn" id="go">Review it</button>
+      </form>
+      <div class="examples">Try <button type="button" data-ex="elijaharasavilli">elijaharasavilli</button> (all repos) or <button type="button" data-ex="elijaharasavilli/chaosllm">elijaharasavilli/chaosllm</button>${STATUS.local_allowed ? ", or paste a folder path" : ""}</div>
+      <div class="ask-opts">
+        <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI reviewer ${STATUS.ai ? "(checked against your code)" : "(add a free Gemini key to turn on)"}</label>
+        <label class="check">Feedback in <select id="lang" aria-label="Feedback language">${langs}</select></label>
+      </div>
     </div>
-    <div class="does">
-      <div><h3>Repo Review</h3><p>Security, tests, code quality, README and recruiter appeal, scored out of 100 with a fix list in order.</p></div>
-      <div><h3>Mock interview</h3><p>Questions about your real functions and your weak spots. Weak answers get a follow-up, like a real interviewer.</p></div>
-      <div><h3>Resume vs code</h3><p>Upload your resume and find the claims your code doesn't prove, before the interviewer does.</p></div>
-    </div>
+    ${heroArt()}
   </section>
-  <section class="section">
-    <div class="section-head"><h2>Reviewed repos</h2>${reviews.length ? `<a href="#/history" class="small">All progress</a>` : ""}</div>
+  ${reviews.length || sessions.length ? `<section class="desk-list">
+    <div class="section-head"><h2>On your desk</h2>${reviews.length ? `<a href="#/history" class="small">All progress</a>` : ""}</div>
     ${reviews.length ? `<ul class="rows">${reviews.slice(0, 8).map((r) => `
       <li><div class="score-chip" style="color:${tone(r.score)}">${r.score}<small>${gradeOf(r.score)}</small></div>
-        <div><a class="name" href="#/review/${r.id}">${esc(r.repo)}</a><div class="sub">Reviewed ${ago(r.created)}${r.history.length > 1 ? `, ${r.history.length} times` : ""}</div></div>
-        <div>${spark(r.history)}</div></li>`).join("")}</ul>`
-      : `<div class="empty">Nothing reviewed yet. Type your GitHub username above to review all your public repos at once.</div>`}
-  </section>
-  ${sessions.length ? `<section class="section"><div class="section-head"><h2>Interviews</h2></div><ul class="rows">${sessions.slice(0, 5).map(sessionRow).join("")}</ul></section>` : ""}`);
+        <div><a class="name" href="#/review/${r.id}">${esc(r.repo)}</a><div class="sub">Reviewed ${ago(r.created)}${r.history.length > 1 ? `, ${r.history.length} times: ${r.history.map((h) => h.score).join(" → ")}` : ""}</div></div>
+        <div>${spark(r.history)}</div></li>`).join("")}</ul>` : ""}
+    ${sessions.length ? `<div class="section-head" style="margin-top:3rem"><h2>Interviews</h2></div><ul class="rows">${sessions.slice(0, 5).map(sessionRow).join("")}</ul>` : ""}
+  </section>` : ""}
+  ${storySections()}`);
   $$("[data-ex]").forEach((b) => b.addEventListener("click", () => { $("#target").value = b.dataset.ex; $("#target").focus(); }));
+  $("#to-top").addEventListener("click", (ev) => { ev.preventDefault(); window.scrollTo({ top: 0, behavior: reduced() ? "auto" : "smooth" }); setTimeout(() => $("#target").focus({ preventScroll: true }), reduced() ? 0 : 500); });
   $("#ask").addEventListener("submit", async (ev) => {
     ev.preventDefault();
     const btn = $("#go"); btn.disabled = true; btn.textContent = "Starting…";
@@ -120,9 +133,8 @@ async function home() {
       const r = await api("/api/review", { method: "POST", body: { target: $("#target").value.trim(), use_ai: $("#use-ai").checked, language: $("#lang").value } });
       sessionStorage.setItem("job-mode-" + r.job, r.mode);
       location.hash = `#/job/${r.job}`;
-    } catch (e) { btn.disabled = false; btn.textContent = "Review"; $(".err")?.remove(); $("#ask").insertAdjacentHTML("afterend", errorBox(e)); }
+    } catch (e) { btn.disabled = false; btn.textContent = "Review it"; $(".err")?.remove(); $("#ask").insertAdjacentHTML("afterend", errorBox(e)); }
   });
-  $("#target").focus();
 }
 
 function sessionRow(s) {
@@ -181,63 +193,66 @@ function changesHTML(c) {
 }
 
 async function reviewPage(id) {
-  const [r, prompts, changes] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
-    api(`/api/reviews/${id}/compare`).catch(() => null)]);
+  const [r, prompts, changes, all] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
+    api(`/api/reviews/${id}/compare`).catch(() => null), api("/api/reviews").catch(() => [])]);
   const d = r.data, ai = d.ai || {}, local = d.repo.startsWith("local/");
   const manual = new Set(prompts?.manual || []);
   const promptBtn = (kind, i) => prompts ? `<button type="button" class="btn ghost small copy-prompt" data-kind="${kind}" data-i="${i}">${kind === "findings" && manual.has(i) ? "Copy steps (GitHub setting)" : "Copy fix prompt"}</button>` : "";
   const cats = Object.entries(d.categories).map(([k, c]) => {
-    if (c.skipped) return `<div class="cat skipped"><span>${esc(k)}</span><span>n/a (no code)</span><div class="meter"><i style="width:0"></i></div></div>`;
-    const pct = c.score / c.max, cls = pct >= .999 ? "full" : pct >= .6 ? "mid" : "low";
-    return `<div class="cat ${cls}"><span>${esc(k)}</span><span>${+c.score.toFixed(1)}/${c.max}</span><div class="meter"><i style="width:${pct * 100}%"></i></div></div>`;
+    if (c.skipped) return `<div class="cat skipped"><span class="cn">${esc(k)}</span><span class="cv">n/a</span></div>`;
+    const pct = c.score / c.max, cls = pct >= .999 ? "full" : pct >= .7 ? "ok" : pct >= .5 ? "mid" : "low";
+    return `<div class="cat ${cls}"><span class="cn">${esc(k)}</span><span class="cv">${+c.score.toFixed(1)} / ${c.max}</span></div>`;
   }).join("");
   const delta = d.previous_score != null ? d.score - d.previous_score : null;
+  const note = delta == null ? (d.score >= 95 ? "Ready to pin!" : "First review. Fix the list, then review again.")
+    : delta > 0 ? `+${delta} since last time.${d.score >= 95 ? " Ready to pin!" : " Nearly there!"}` : delta < 0 ? `${delta} since last time. Check what's new.` : "Same as last time.";
   const groups = [["high", "Fix these first"], ["medium", "Fix next"], ["low", "Small polish"]];
   const findingHTML = (f) => `<li class="finding ${f.severity}"><details ${f.severity === "high" ? "open" : ""}>
-      <summary><span class="ttl">${esc(f.title)}</span><span class="meta"><b>${f.severity}</b> in ${esc(f.category)}, −${+f.cost.toFixed(1)}</span></summary>
+      <summary><span class="ttl">${esc(f.title)}</span><span class="meta"><b>${f.severity}</b>+${+f.cost.toFixed(1)} pts</span></summary>
       <div class="body"><p>${esc(f.detail)}</p><div class="fix"><strong>Fix:</strong> ${esc(f.fix)}</div>${whereLinks(d.repo, f.where, local)}${promptBtn("findings", d.findings.indexOf(f))}</div></details></li>`;
-  const stack = (d.stack || []).filter((s) => !["Git", "Linux"].includes(s)).slice(0, 10);
+  const checkHTML = (x) => x.check === "real" ? `<span class="checked">Checked against the code</span><span class="why-check">${esc(x.check_why || "")}</span>`
+    : x.check === "unsure" ? `<span class="notproven">Not proven by the code</span><span class="why-check">Check it yourself. ${esc(x.check_why || "")}</span>` : "";
+  const stack = (d.stack || []).filter((s) => !["Git", "Linux"].includes(s)).slice(0, 8);
+  const hist = (all.find((x) => x.repo.toLowerCase() === d.repo.toLowerCase())?.history || []).map((h) => h.score);
+  const when = new Date(r.created * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
   render(`
-  <div class="sheet-head">
-    <h2>${esc(d.repo.replace(/^local\//, ""))}</h2>
-    ${local ? `<span class="muted small">folder on this computer</span>` : `<a class="small" href="${esc(d.url)}" target="_blank" rel="noopener">Open on GitHub</a>`}
-  </div>
-  <div class="sheet">
-    <div>
-      ${changesHTML(changes)}
+  <div class="review-desk">
+    <article class="marked" aria-label="Review of ${esc(d.repo)}">
+      <p class="paper-meta">Review · ${esc(d.repo)} · ${esc(when)}${d.version ? ` · RepoRound ${esc(d.version)}` : ""}</p>
+      <h1 class="paper-title">${esc(d.repo.split("/").pop())}</h1>
+      <div class="paper-links">${local ? `<span class="muted">Folder on this computer</span>` : `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open on GitHub</a>`}<span class="muted">${d.stats.lines_of_code.toLocaleString()} lines · ${d.stats.tests} tests</span></div>
+      ${stamp("Score", d.score, `Grade ${d.grade}`, `g-${d.grade}`)}
+      <p class="pen-note">${esc(note)}</p>
       ${ai.verdict ? `<p class="verdict">${esc(ai.verdict)}${ai.best_part ? `<span class="best">Best part: ${esc(ai.best_part)}</span>` : ""}</p>` : ""}
+      <div class="cats">${cats}</div>
+      ${changesHTML(changes)}
       ${d.strengths.length ? `<ul class="good-list">${d.strengths.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
       ${groups.map(([sev, title]) => {
         const fs = d.findings.filter((f) => f.severity === sev);
         return fs.length ? `<div class="group-title"><h3>${title}</h3><span class="muted small">${fs.length} ${fs.length === 1 ? "item" : "items"}</span></div><ul class="findings">${fs.map(findingHTML).join("")}</ul>` : "";
-      }).join("") || `<div class="group-title"><h3>Nothing to fix</h3></div><p class="muted">The checks found no problems. Run the interview to test how well you can explain it.</p>`}
-      ${ai.drawbacks?.length ? `<div class="group-title"><h3>What the AI reviewer found in the code</h3><span class="muted small">${esc(ai.by || "")}</span></div>
-        <ul class="findings">${ai.drawbacks.map((x) => `<li class="finding ${x.severity}"><details open><summary><span class="ttl">${esc(x.title)}</span><span class="meta"><b>${x.severity}</b></span></summary>
-          <div class="body"><p>${esc(x.why)}</p><div class="fix"><strong>Fix:</strong> ${esc(x.fix)}</div>${x.file ? whereLinks(d.repo, [x.file], local || !x.file_seen) : ""}${promptBtn("drawbacks", ai.drawbacks.indexOf(x))}
-          ${x.file_seen === false ? `<span class="redpen">The AI named a file it wasn't shown. Double-check this one.</span>` : ""}
-          ${x.check === "real" ? `<p class="small"><b>✓ Checked against the code:</b> ${esc(x.check_why || "")}</p>` : x.check === "unsure" ? `<p class="small muted"><b>? Not proven by the code.</b> Check it yourself. ${esc(x.check_why || "")}</p>` : ""}</div></details></li>`).join("")}</ul>` : ""}
-      ${ai.dropped?.length ? `<details class="small muted" style="margin-top:.75rem"><summary>The second check removed ${ai.dropped.length} AI point(s) that the code already handles</summary><ul>${ai.dropped.map((x) => `<li><s>${esc(x.title)}</s>: ${esc(x.why)}</li>`).join("")}</ul></details>` : ""}
-      ${ai.missing?.length ? `<div class="group-title"><h3>What a real product of this kind usually has</h3></div><ul class="qlist">${ai.missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
-      ${ai.interview_questions?.length ? `<div class="group-title"><h3>Questions an interviewer will ask about this</h3></div><ol class="qlist">${ai.interview_questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
-      ${!STATUS.ai ? `<p class="muted small" style="margin-top:2rem">Add a free Gemini key to .env to also get the AI reviewer's drawbacks and AI-written interview questions. Steps are in START-HERE.md.</p>` : ""}
-    </div>
-    <aside class="titleblock" aria-label="Score summary">
-      <div class="tb-score"><div class="big" style="color:${tone(d.score)}">${d.score}<small>/100</small></div><div class="stamp g-${d.grade}"><span>${d.grade}</span></div></div>
-      <div class="tb-row"><span>Project</span><span class="mono">${esc(d.repo.split("/").pop())}</span></div>
-      <div class="tb-row"><span>Change</span><span>${delta == null ? "First review" : delta === 0 ? "Same as last time" : `${delta > 0 ? "+" : ""}${delta} since last review`}</span></div>
-      <div class="tb-row"><span>Size</span><span>${d.stats.lines_of_code.toLocaleString()} lines, ${d.stats.tests} tests</span></div>
-      <div class="tb-row"><span>Stack</span><span>${esc(stack.join(", ") || d.stats.main_language || "–")}</span></div>
-      <div class="tb-row"><span>Reviewed</span><span>${ago(r.created)}</span></div>
-      ${d.version ? `<div class="tb-row"><span>RepoRound</span><span>${esc(d.version)}</span></div>` : ""}
-      <div class="tb-cats">${cats}</div>
-      <div class="tb-actions">
-        <a class="btn" href="#/setup/${r.id}">Interview me on this repo</a>
-        <button class="btn ghost small" id="copy-md">Copy fix list as Markdown</button>
-        ${prompts && (d.findings.length || ai.drawbacks?.length) ? `<button class="btn ghost small" id="copy-prompts">Copy all fix prompts</button>` : ""}
-        ${local ? "" : `<button class="btn ghost small" id="again">Review again after fixing</button>`}
-      </div>
+      }).join("") || `<div class="group-title"><h3>Nothing to fix</h3></div><p class="hand" style="font-size:1.8rem;margin:1rem 0 0">Clean. Now see if you can explain it: take the interview.</p>`}
+      ${ai.drawbacks?.length ? `<div class="group-title"><h3>The AI reviewer's notes</h3><span class="muted small">${esc(ai.by || "")}</span></div>
+        <ul class="findings">${ai.drawbacks.map((x) => `<li class="finding ${x.severity}"><details open><summary><span class="ttl">${esc(x.title)}</span><span class="meta"><b>${x.severity}</b>${esc(x.severity)}</span></summary>
+          <div class="body"><p>${esc(x.why)}</p><div class="fix"><strong>Fix:</strong> ${esc(x.fix)}</div>${x.file ? whereLinks(d.repo, [x.file], local || !x.file_seen) : ""}${checkHTML(x)}${promptBtn("drawbacks", ai.drawbacks.indexOf(x))}
+          ${x.file_seen === false ? `<span class="redpen">The AI named a file it wasn't shown. Double-check this one.</span>` : ""}</div></details></li>`).join("")}</ul>` : ""}
+      ${ai.dropped?.length ? `<details class="dropped"><summary>The second check removed ${ai.dropped.length} AI point${ai.dropped.length === 1 ? "" : "s"} that the code already handles</summary><ul>${ai.dropped.map((x) => `<li><s>${esc(x.title)}</s>: ${esc(x.why)}</li>`).join("")}</ul></details>` : ""}
+      ${ai.missing?.length ? `<div class="group-title"><h3>What a real product like this usually has</h3></div><ul class="qlist">${ai.missing.map((m) => `<li>${esc(m)}</li>`).join("")}</ul>` : ""}
+      ${ai.interview_questions?.length ? `<div class="group-title"><h3>They will ask you</h3></div><ol class="qlist">${ai.interview_questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ol>` : ""}
+      ${!STATUS.ai ? `<p class="muted small" style="margin-top:2.4rem">Add a free Gemini key to .env to also get the AI reviewer's notes, each checked against your code. Steps are in START-HERE.md.</p>` : ""}
+    </article>
+    <aside class="desk" aria-label="Next steps">
+      <div class="note-dark"><p class="kicker">Next · mock interview</p><p class="big">Questions about the code on this paper.</p><p class="small" style="color:#C9C1B2;margin:.5rem 0 0">Voice or text. About 15 minutes.</p>
+        <a class="btn" href="#/setup/${r.id}">Interview me on this repo</a></div>
+      <div class="note-paper"><p class="kicker">Your score over time</p>${miniTrend(hist.length ? hist : [d.score])}
+        <dl class="facts"><dt>Stack</dt><dd>${esc(stack.join(", ") || d.stats.main_language || "–")}</dd><dt>Reviewed</dt><dd>${ago(r.created)}</dd></dl></div>
+      <div class="note-sticky"><h3>Show it off</h3>
+        <button class="btn ink small" id="share" type="button">Save share card for LinkedIn</button>
+        ${prompts && (d.findings.length || ai.drawbacks?.length) ? `<button class="btn ghost small" id="copy-prompts" type="button">Copy all fix prompts</button>` : ""}
+        <button class="btn ghost small" id="copy-md" type="button">Copy fix list as Markdown</button>
+        ${local ? "" : `<button class="btn ghost small" id="again" type="button">Review again after fixing</button>`}</div>
     </aside>
   </div>`);
+  $("#share").addEventListener("click", () => shareCard(d).catch((e) => toast(`Couldn't make the card: ${e.message}`)));
   $("#copy-md").addEventListener("click", async () => copy(await api(`/api/reviews/${id}/markdown`), "Fix list copied. Paste it into a GitHub issue."));
   $("#copy-prompts")?.addEventListener("click", async () => copy(await api(`/api/reviews/${id}/prompts.md`), "All fix prompts copied. Give your coding agent one at a time."));
   $$(".copy-prompt").forEach((b) => b.addEventListener("click", (ev) => {
@@ -257,8 +272,8 @@ async function profile(jobId) {
   const ok = j.results.filter((r) => r.id).sort((a, b) => b.score - a.score);
   const failed = j.results.filter((r) => r.error);
   render(`
-    <h2>Your GitHub, reviewed</h2>
-    ${pf.average != null ? `<div class="portfolio"><div class="big" style="color:${tone(pf.average)}">${pf.average}<small>/100 average</small></div>
+    <p class="kicker">Profile review</p><h2 style="margin-top:.8rem">Your GitHub, <em>marked up.</em></h2>
+    ${pf.average != null ? `<div class="portfolio">${stamp("Average", pf.average, `${ok.length} repos`)}
       <div><p style="margin:0 0 .5rem">${pf.pin.length ? `<strong>Pin ${pf.pin.length === 1 ? "this" : `these ${pf.pin.length}`} on your profile:</strong> ${pf.pin.map((x) => esc(x.split("/").pop())).join(", ")}` : "<strong>No repo is ready to pin yet.</strong> Fix the urgent items below first."}</p>
       ${pf.hide.length ? `<p class="muted small" style="margin:0">Consider archiving or improving: ${pf.hide.map((x) => esc(x.split("/").pop())).join(", ")}. Weak repos pull a recruiter's impression down.</p>` : ""}</div></div>` : ""}
     ${pf.secrets?.length ? `<div class="alert"><strong>Possible leaked keys in ${pf.secrets.map((x) => esc(x.split("/").pop())).join(", ")}.</strong> Open the review, revoke those keys today, and remove them from git history.</div>` : ""}
@@ -296,9 +311,9 @@ async function setup(ids) {
   if (!revs.length) { location.hash = "#/"; return; }
   const st = { round: "mixed", length: "standard", level: "fresher" };
   render(`
-    <h2>Set up your interview</h2>
-    <p class="lede">The interviewer has read ${revs.length === 1 ? "this repo" : "these repos"}. Answer out loud with the mic, or type.</p>
-    <div class="setup" style="margin-top:2rem">
+    <div class="page-head"><p class="kicker">Mock interview</p><h2 style="margin-top:.8rem">Set up your <em>interview.</em></h2>
+    <p class="lede">The interviewer has read ${revs.length === 1 ? "this repo" : "these repos"}. Answer out loud with the mic, or type.</p></div>
+    <div class="setup">
       <div class="repochips">${revs.map((r) => `<span class="repochip">${esc(r.repo.split("/").pop())} ${r.score}/100</span>`).join("")}</div>
       <div><h3 style="margin-bottom:.8rem">Round</h3><div class="rounds" role="group" aria-label="Round type">
         ${Object.entries(STATUS.rounds).map(([k, label]) => `<button type="button" class="round" data-round="${k}" aria-pressed="${k === "mixed"}"><strong>${esc(label)}</strong><span>${ROUND_INFO[k] || ""}</span></button>`).join("")}
@@ -306,7 +321,7 @@ async function setup(ids) {
       <div class="row3">
         <div><h3 style="margin-bottom:.6rem">Length</h3><div class="seg" data-seg="length"><button type="button" data-v="quick" aria-pressed="false">4 questions</button><button type="button" data-v="standard" aria-pressed="true">6</button><button type="button" data-v="long" aria-pressed="false">8</button></div></div>
         <div><h3 style="margin-bottom:.6rem">Level</h3><div class="seg" data-seg="level"><button type="button" data-v="fresher" aria-pressed="true">Fresher</button><button type="button" data-v="junior" aria-pressed="false">1–3 years</button></div></div>
-        <label class="field"><h3 style="color:var(--chalk)">Feedback in</h3><select id="lang">${STATUS.languages.map((l) => `<option>${esc(l)}</option>`).join("")}</select></label>
+        <label class="field"><h3 style="color:var(--ink)">Feedback in</h3><select id="lang">${STATUS.languages.map((l) => `<option>${esc(l)}</option>`).join("")}</select></label>
       </div>
       <div><h3 style="margin-bottom:.6rem">Resume <span class="muted small" style="font-weight:400">(optional, needed for the Resume vs code round)</span></h3>
         <div class="drop"><div style="display:flex;gap:.7rem;flex-wrap:wrap;align-items:center"><label class="btn ghost small" style="cursor:pointer">Upload PDF<input type="file" id="cv-file" accept=".pdf,.txt,.md" hidden></label><span class="muted small" id="cv-status">or paste the text below</span></div>
@@ -388,7 +403,7 @@ function drawRoom(s, justAnswered) {
   const mainIdx = qs.slice(0, idx + 1).filter((q) => q.kind !== "followup").length;
   render(`
   <div class="room">
-    <div>
+    <div class="room-main">
       <div class="ticks" aria-hidden="true">${qs.map((q, i) => `<i class="${q.kind === "followup" ? "fu " : ""}${i === idx ? "now" : q.answer != null ? "done" : ""}"></i>`).join("")}</div>
       <div class="q-meta"><span class="kind ${cur.kind === "followup" ? "followup" : ""}">${esc(cur.kind_label)}</span>
         <span>${cur.kind === "followup" ? "Digging deeper into your last answer" : `Question ${mainIdx} of ${mainCount}`}</span>
@@ -493,10 +508,10 @@ async function report(id) {
   const vColor = /strong|^hire/i.test(r.verdict) ? "var(--pass)" : /lean hire/i.test(r.verdict) ? "var(--hi)" : "var(--red)";
   const dims = [["technical", "Technical"], ["communication", "Communication"], ["problem_solving", "Problem solving"], ["ownership", "Knows own code"]].filter(([k]) => r[k] != null);
   render(`
-    <div class="sheet-head"><h2>Interview report</h2><div class="actions">
+    <div class="sheet-head report-head"><h2>Interview <em>report</em></h2><div class="actions">
       <button class="btn ghost small" id="md">Copy as Markdown</button><button class="btn ghost small" onclick="print()">Print or save PDF</button>
       <a class="btn small" href="#/setup/${(s.review_ids || []).join(",")}">Practice again</a></div></div>
-    <div class="report-top"><div class="big" style="color:${tone(r.overall || 0)}">${r.overall ?? 0}<small>/100</small></div>
+    <div class="report-top">${stamp("Overall", r.overall ?? 0, "out of 100")}
       <div><span class="verdict-tag" style="color:${vColor}">${esc(r.verdict || "")}</span><p style="margin:.2rem 0 0;font-size:var(--step-1)">${esc(r.summary || "")}</p>
       <p class="muted small" style="margin:.6rem 0 0">${esc(s.round_label)} on ${esc(s.repos.map((x) => x.split("/").pop()).join(", "))}. ${r.answered}/${r.total} answered in ${r.minutes} min.</p></div></div>
     ${dims.length ? `<div class="dims">${dims.map(([k, l]) => `<div><b style="color:${tone(r[k], 10)}">${r[k]}<small style="font-size:.8rem;color:var(--chalk-dim)">/10</small></b><span>${l}</span></div>`).join("")}</div>` : ""}
@@ -521,18 +536,18 @@ function trendChart(points) {
   const xs = (i) => pad + (i / (points.length - 1)) * (w - 2 * pad), ys = (v) => h - pad - (v / 100) * (h - 2 * pad);
   const d = points.map((p, i) => `${xs(i)},${ys(p.overall)}`).join(" ");
   return `<svg class="trend" viewBox="0 0 ${w} ${h}" role="img" aria-label="Interview scores over time">
-    ${[0, 50, 100].map((v) => `<line x1="${pad}" x2="${w - pad}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--line)"/><text x="0" y="${ys(v) + 4}" fill="var(--chalk-dim)" font-size="11">${v}</text>`).join("")}
-    <polyline points="${d}" fill="none" stroke="var(--hi)" stroke-width="2.5"/>
-    ${points.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(p.overall)}" r="4" fill="var(--paper)" stroke="var(--hi)" stroke-width="2"><title>${p.overall}/100</title></circle>`).join("")}</svg>`;
+    ${[0, 50, 100].map((v) => `<line x1="${pad}" x2="${w - pad}" y1="${ys(v)}" y2="${ys(v)}" stroke="var(--rule)"/><text x="0" y="${ys(v) + 4}" fill="var(--muted)" font-size="11">${v}</text>`).join("")}
+    <polyline points="${d}" fill="none" stroke="var(--red)" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    ${points.map((p, i) => `<circle cx="${xs(i)}" cy="${ys(p.overall)}" r="5" fill="var(--red)"><title>${p.overall}/100</title></circle>`).join("")}</svg>`;
 }
 async function history() {
   const [reviews, sessions] = await Promise.all([api("/api/reviews"), api("/api/interviews")]);
   const done = sessions.filter((s) => s.status === "done" && s.overall != null).reverse();
-  render(`<h2>My progress</h2>
-    <div class="section"><div class="section-head"><h3>Interview scores</h3></div>
+  render(`<p class="kicker">Progress</p><h2 style="margin-top:.8rem">My <em>progress.</em></h2>
+    <div class="history-paper"><div class="section-head"><h3>Interview scores</h3></div>
       ${done.length > 1 ? trendChart(done) : `<p class="muted">Finish two interviews to see your trend.</p>`}
       ${sessions.length ? `<ul class="rows">${sessions.map(sessionRow).join("")}</ul>` : ""}</div>
-    <div class="section"><div class="section-head"><h3>Repo scores</h3><span class="muted small">Review again after fixing to see the line go up</span></div>
+    <div class="history-paper"><div class="section-head"><h3>Repo scores</h3><span class="muted small">Review again after fixing to see the line go up</span></div>
       ${reviews.length ? `<ul class="rows">${reviews.map((r) => `<li><div class="score-chip" style="color:${tone(r.score)}">${r.score}<small>${gradeOf(r.score)}</small></div>
         <div><a class="name" href="#/review/${r.id}">${esc(r.repo)}</a><div class="sub">${r.history.map((h) => h.score).join(" → ")}</div></div><div>${spark(r.history)}</div></li>`).join("")}</ul>`
       : `<div class="empty">No reviews yet. <a href="#/">Review your first repo</a>.</div>`}</div>`);

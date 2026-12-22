@@ -93,3 +93,18 @@ def test_cli_review_local(good_repo, bad_repo, tmp_path, monkeypatch, capsys):
     assert cli.main(["review", str(bad_repo), "--no-ai", "--fail-under", "70"]) == 1
     assert cli.main(["review", str(bad_repo), "--no-ai", "--md"]) == 0
     assert "# Repo Review" in capsys.readouterr().out
+
+
+def test_every_font_and_file_the_page_loads_is_served(client):
+    import re
+    css = client.get("/static/style.css").text
+    html = client.get("/").text
+    fonts = re.findall(r"url\((fonts/[^)]+\.woff2)\)", css)
+    assert len(fonts) >= 6
+    for f in fonts:
+        assert client.get(f"/static/{f}").status_code == 200, f
+    for ref in re.findall(r'(?:href|src)="(/static/[^"]+)"', html):
+        assert client.get(ref).status_code == 200, ref
+    lic = client.get("/static/fonts/OFL-LICENSES.txt").text
+    for name in ("Fraunces", "Inter", "Caveat", "JetBrains Mono"):
+        assert name in lic

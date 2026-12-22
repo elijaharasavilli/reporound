@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.0 (22 Dec 2026)
+
+- **RepoRound is now an MCP server.** Add it to Claude Desktop or Claude Code and Claude can review a repo or a
+  local folder, read the fix prompts, compare with the last review and run a full mock interview, all in the chat.
+  8 tools; install with `pip install -e ".[mcp]"` and run `reporound-mcp`. Errors come back as plain sentences
+  ("Review not found...") so Claude can fix its own mistake instead of seeing a blank error.
+- **New red pen design.** The whole web app now looks like a senior engineer marked your code on paper: a cream desk,
+  Fraunces headlines, handwritten notes in Caveat, a score stamp, red circles around weak categories and numbered
+  fixes with the points each one is worth. The home page tells the story in four parts (the red pen, the second
+  check, the interview, inside Claude). Built for phones first and for laptops, with motion that turns off when the
+  phone asks for reduced motion.
+- **Share card.** One button on a review saves a 1200 x 630 picture of your score for LinkedIn or X.
+- The review page shows your score trend for that repo and a sticky note with what to do next.
+- Fonts: Fraunces, Inter and Caveat added (all OFL, bundled, no Google Fonts calls); Archivo removed.
+- 65 tests.
+
 ## 1.0.4 (22 Dec 2026)
 
 - A demo video in the README (a GitHub video upload, YouTube or Loom) now counts as the demo, found by reviewing

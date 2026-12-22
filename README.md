@@ -9,10 +9,10 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-58%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-65%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
-<img src="docs/review.jpg" alt="Repo Review of ChaosLLM: score 85/100 with a title block, category bars and a fix list" width="100%" />
+<img src="docs/review.jpg" alt="A review on marked paper: the score stamp, red pen circles on weak categories, and numbered fixes with the points each one is worth" width="100%" />
 
 </div>
 
@@ -40,7 +40,7 @@ RepoRound does both, before the real interview does.
 | **Works without AI** | No key? You still get the full static review, questions built from your findings, and a self-scoring checklist. |
 
 <table><tr>
-<td width="50%"><img src="docs/interview.jpg" alt="Interview answer scored 6/10 with good and missing points and a model answer"/></td>
+<td width="50%"><img src="docs/interview.jpg" alt="Interview answer scored 5/10 with what was good, what was missing, and a sticky note of tips"/></td>
 <td width="50%"><img src="docs/report.jpg" alt="Interview report: overall score, verdict, four skill scores and a study plan"/></td>
 </tr></table>
 
@@ -89,6 +89,49 @@ reporound review . --prompts > FIX-PROMPTS.md       # one fix prompt per problem
 
 Review a repo again after fixing and the terminal also prints what you fixed and what is new since last time.
 
+## Use it inside Claude (MCP)
+
+RepoRound is also an MCP server, so Claude (Desktop or Code) can review a repo, read the fix list and
+interview you, right in the chat. The best part is the fix loop: Claude reviews, fixes the top problems
+in your code, reviews again and tells you how far the score moved.
+
+```bash
+pip install -e ".[mcp]"
+```
+
+**Claude Desktop:** Settings, Developer, Edit Config, then add this to `claude_desktop_config.json`
+and restart Claude Desktop:
+
+```json
+{
+  "mcpServers": {
+    "reporound": {
+      "command": "C:\\Projects\\reporound\\.venv\\Scripts\\reporound-mcp.exe"
+    }
+  }
+}
+```
+
+**Claude Code:**
+
+```bash
+claude mcp add reporound -- C:\Projects\reporound\.venv\Scripts\reporound-mcp.exe
+```
+
+On Mac or Linux the command is `/path/to/reporound/.venv/bin/reporound-mcp`. Put your Gemini key in
+`.env` (or pass `use_ai=false`) and the server works the same as the web app, with the same history.
+
+| Tool | What it does |
+|---|---|
+| `review_repo` | Review a GitHub repo (`owner/name`) or a folder on your computer |
+| `review_profile` | Review every public repo of a user, with a portfolio score |
+| `get_fix_prompts` | One ready-to-run fix prompt per problem |
+| `compare_with_last` | Score change, what you fixed, what is new |
+| `list_reviews` | Your past reviews |
+| `start_interview`, `answer_question`, `finish_interview` | A mock interview on your own code, with a report at the end |
+
+Try: *"Review C:\Projects\my-app with RepoRound, fix the top 3 problems, then review again."*
+
 ## Use it in your own CI (GitHub Action)
 
 Add this to `.github/workflows/reporound.yml` in any repo:
@@ -118,10 +161,10 @@ RepoRound's own CI uses this Action on itself and must stay at 85 or more.
 pip install -e ".[dev]" && pytest -q
 ```
 
-46 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+65 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
 size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
 the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
-end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, and the Action file
+end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, the MCP server (every tool, the fix loop and a full interview), the Action file
 (inputs only reach the script through environment variables). CI runs on Linux and Windows with Python 3.10 and 3.12, and **RepoRound reviews
 its own code on every push** and fails below 85/100.
 
@@ -137,10 +180,11 @@ its own code on every push** and fails below 85/100.
 | `reporound/interview.py` | Questions, follow-ups, scoring, report (AI and no-AI) |
 | `reporound/resume.py` | Resume vs code |
 | `reporound/service.py`, `store.py` | Glue, background jobs, SQLite history |
-| `reporound/web.py`, `static/` | FastAPI + the single-page UI (no build step, fonts bundled) |
+| `reporound/web.py`, `static/` | FastAPI + the single-page UI (red pen design, no build step, fonts bundled; drawings in `art.js`) |
 | `reporound/prompts.py` | Fix prompts for coding agents |
 | `reporound/compare.py` | Before / after between two reviews |
 | `reporound/cli.py` | Command line |
+| `reporound/mcp_server.py` | The MCP server for Claude |
 | `action.yml` | The GitHub Action |
 
 Built by [Elijah Arasavilli](https://github.com/elijaharasavilli). MIT licence.
