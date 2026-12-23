@@ -16,6 +16,8 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 </div>
 
+https://github.com/user-attachments/assets/846b92d9-fcc5-4e41-9fe3-e0526a22db96
+
 ## Why
 
 Most mock-interview apps ask textbook questions. Real interviewers open your GitHub and ask
