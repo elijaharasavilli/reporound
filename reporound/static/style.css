@@ -220,6 +220,9 @@ label.field { display: grid; gap: .4rem; font-size: .9rem; color: var(--muted); 
 .verdict { font: 400 clamp(1.05rem, 1.5vw, 1.2rem)/1.6 var(--body); color: var(--ink-soft); max-width: 60ch; margin: 1.2rem 0 0; }
 .verdict .best { display: block; margin-top: .7rem; font: 700 1.35rem/1.15 var(--hand); color: var(--red); }
 .cats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.4rem 2.2rem; margin-top: clamp(3rem, 6vw, 4.2rem); }
+/* Without an AI summary the grid comes right after the note, so the note takes its own place under the stamp */
+.pen-note:has(+ .cats) { position: relative; right: auto; top: auto; margin: clamp(3.4rem, 6.4vw, 6rem) 0 0 auto; max-width: 300px; }
+.pen-note + .cats { margin-top: 1.4rem; }
 .cat { position: relative; }
 .cat span { display: block; }
 .cat .cn { font-size: .85rem; color: var(--muted); }
@@ -422,7 +425,7 @@ label.field { display: grid; gap: .4rem; font-size: .9rem; color: var(--muted); 
   .marked { transform: none; }
   .paper-meta, .paper-title { max-width: calc(100% - 120px); }
   .marked .stamp-big { width: 128px; height: 128px; right: -4px; top: -14px; } .marked .stamp-big b { font-size: 3rem; } .marked .stamp-big span { font-size: .58rem; }
-  .pen-note { position: static; text-align: left; transform: rotate(-2deg); margin-top: 1.2rem; max-width: none; }
+  .pen-note, .pen-note:has(+ .cats) { position: static; text-align: left; transform: rotate(-2deg); margin-top: 1.2rem; max-width: none; }
   .cats { grid-template-columns: 1fr 1fr; margin-top: 1.8rem; gap: 1rem 1.4rem; }
   .cat .cv { font-size: 1.8rem; }
   .finding summary { grid-template-columns: 2rem 1fr; } .finding .meta { grid-column: 2; justify-self: start; font-size: 1.35rem; }

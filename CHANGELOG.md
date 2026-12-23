@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (23 Dec 2026)
+
+- Review page: without an AI summary, the handwritten note no longer covers the category scores.
+
 ## 1.1.0 (22 Dec 2026)
 
 - **RepoRound is now an MCP server.** Add it to Claude Desktop or Claude Code and Claude can review a repo or a
