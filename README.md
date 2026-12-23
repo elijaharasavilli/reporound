@@ -16,7 +16,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 </div>
 
-https://github.com/user-attachments/assets/846b92d9-fcc5-4e41-9fe3-e0526a22db96
+https://github.com/user-attachments/assets/7bc5c104-d3b5-4103-8f01-89a9898f2d17
 
 ## Why
 
