@@ -1,5 +1,17 @@
 # Changelog
 
+## 1.2.0 (24 Dec 2026)
+
+- **Safe to put online.** With `REPOROUND_PUBLIC=1` every visitor sees only their own list, and an interview (your answers,
+  your resume) opens only in the browser that gave it. Before, everybody on a shared server saw everybody's interviews.
+- A GitHub token on the server can no longer open a private repo for a visitor. Online, only public repos are read.
+- The limit per visitor now uses the real address. Before, a made-up `X-Forwarded-For` header got around it.
+- Online: at most 2 reviews at the same moment (the others wait), smaller repos only, a daily limit on AI use per visitor
+  and in total, and a repo that did not change since its last review is not read again.
+- Online, the first page links to a finished review of a real repo, ready at once (`scripts/make_example.py`).
+- **The second check can be measured.** `evals/review_eval.py` gives it 24 claims: 12 real bugs and the same 12 claims
+  about code that is already correct. It counts how many real bugs stay and how many false alarms go.
+
 ## 1.1.1 (23 Dec 2026)
 
 - Review page: without an AI summary, the handwritten note no longer covers the category scores.

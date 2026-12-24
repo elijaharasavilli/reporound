@@ -5,6 +5,8 @@ import os
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .public import is_public
+
 ROOT = Path(__file__).resolve().parent.parent
 # Running from the project folder (git clone + pip install -e .) keeps data in ./data; an installed copy uses ~/.reporound.
 HOME_DATA = ROOT / "data" if (ROOT / "pyproject.toml").exists() else Path.home() / ".reporound"
@@ -66,5 +68,5 @@ def settings() -> Settings:
                                   os.environ["GROQ_API_KEY"], _list("GROQ_MODELS", "openai/gpt-oss-120b,openai/gpt-oss-20b")))
     data_dir = Path(os.environ.get("REPOROUND_DATA", str(HOME_DATA)))
     return Settings(providers=providers, github_token=os.environ.get("GITHUB_TOKEN", ""), data_dir=data_dir,
-                    max_repo_mb=int(os.environ.get("REPOROUND_MAX_REPO_MB", "60")),
+                    max_repo_mb=int(os.environ.get("REPOROUND_MAX_REPO_MB", "30" if is_public() else "60")),
                     ai_timeout=float(os.environ.get("REPOROUND_AI_TIMEOUT", "45")))

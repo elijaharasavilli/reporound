@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-65%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-76%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="A review on marked paper: the score stamp, red pen circles on weak categories, and numbered fixes with the points each one is worth" width="100%" />
@@ -157,13 +157,35 @@ jobs:
 The score and the full fix list appear in the run's summary page. The step also outputs `score` for later steps.
 RepoRound's own CI uses this Action on itself and must stay at 85 or more.
 
+## Put it online (Render, free)
+
+1. On [render.com](https://render.com) choose **New > Blueprint** and pick your copy of this repo. Render reads `render.yaml`.
+2. Paste `GEMINI_API_KEY` or `GROQ_API_KEY` when it asks. For `GITHUB_TOKEN` make a fine-grained token with **public repositories
+   (read-only)**: it only raises GitHub's hourly limit. Everything also works if you leave all three empty, without AI notes.
+3. Open the address Render shows. The first visit after a quiet time takes about a minute, because free servers sleep.
+
+A finished review is ready on the first page, so nobody has to wait to see what it does.
+
+Online it runs in public mode: no local folders, no private repos, and each visitor sees only their own reviews and interviews.
+The free server forgets everything when it restarts.
+
+## Is the second check any good? Measure it
+
+```bash
+python evals/review_eval.py
+```
+
+The test has 24 claims. Twelve point at a real bug. The other twelve are the same sentences about code that is already correct,
+so the checker can only be right by reading the code. You get two numbers: how many real bugs it kept and how many false alarms
+it removed. It uses your own free key (about 6 calls) and saves every answer in `evals/results.json`.
+
 ## Tests
 
 ```bash
 pip install -e ".[dev]" && pytest -q
 ```
 
-65 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+76 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
 size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
 the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
 end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, the MCP server (every tool, the fix loop and a full interview), the Action file

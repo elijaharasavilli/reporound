@@ -42,6 +42,7 @@ class RepoInfo:
     size_kb: int = 0
     default_branch: str = ""
     license: str = ""
+    private: bool = False
 
     @property
     def full_name(self) -> str:
@@ -90,7 +91,7 @@ def _info(d: dict) -> RepoInfo:
                     homepage=d.get("homepage") or "", topics=d.get("topics") or [], stars=d.get("stargazers_count", 0),
                     forks=d.get("forks_count", 0), language=d.get("language") or "", pushed_at=d.get("pushed_at") or "",
                     fork=bool(d.get("fork")), archived=bool(d.get("archived")), size_kb=d.get("size", 0),
-                    default_branch=d.get("default_branch") or "", license=((d.get("license") or {}).get("spdx_id") or ""))
+                    default_branch=d.get("default_branch") or "", license=((d.get("license") or {}).get("spdx_id") or ""), private=bool(d.get("private")))
 
 
 def list_repos(user: str, token: str = "", include_forks: bool = False, client: httpx.Client | None = None) -> list[RepoInfo]:

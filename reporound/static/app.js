@@ -107,14 +107,15 @@ async function home() {
         <input id="target" type="text" required placeholder="github.com/your-name" aria-label="GitHub username, repo link or folder">
         <button class="btn" id="go">Review it</button>
       </form>
-      <div class="examples">Try <button type="button" data-ex="elijaharasavilli">elijaharasavilli</button> (all repos) or <button type="button" data-ex="elijaharasavilli/chaosllm">elijaharasavilli/chaosllm</button>${STATUS.local_allowed ? ", or paste a folder path" : ""}</div>
+      <div class="examples">Try <button type="button" data-ex="elijaharasavilli">elijaharasavilli</button> (all repos) or <button type="button" data-ex="elijaharasavilli/chaosllm">elijaharasavilli/chaosllm</button>${STATUS.local_allowed ? ", or paste a folder path" : ""}${STATUS.public ? `<br><a href="#/review/example">See a finished review first</a>` : ""}</div>
       <div class="ask-opts">
-        <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI reviewer ${STATUS.ai ? "(checked against your code)" : "(add a free Gemini key to turn on)"}</label>
+        <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI reviewer ${STATUS.ai ? "(checked against your code)" : STATUS.public ? "(off on this server)" : "(add a free Gemini key to turn on)"}</label>
         <label class="check">Feedback in <select id="lang" aria-label="Feedback language">${langs}</select></label>
       </div>
     </div>
     ${heroArt()}
   </section>
+  ${STATUS.public ? `<p class="online-note">You are on the shared online version. It reads public repos only. Your interviews open only in this browser, and the server forgets everything when it restarts, so download what you want to keep.${STATUS.ai ? " AI reviews are limited each day because the keys are free ones." : ""} For no limits, <a href="https://github.com/elijaharasavilli/reporound#run-it" target="_blank" rel="noopener">run it on your computer</a>.</p>` : ""}
   ${reviews.length || sessions.length ? `<section class="desk-list">
     <div class="section-head"><h2>On your desk</h2>${reviews.length ? `<a href="#/history" class="small">All progress</a>` : ""}</div>
     ${reviews.length ? `<ul class="rows">${reviews.slice(0, 8).map((r) => `
@@ -132,6 +133,7 @@ async function home() {
     try {
       const r = await api("/api/review", { method: "POST", body: { target: $("#target").value.trim(), use_ai: $("#use-ai").checked, language: $("#lang").value } });
       sessionStorage.setItem("job-mode-" + r.job, r.mode);
+      if (r.note) toast(r.note);
       location.hash = `#/job/${r.job}`;
     } catch (e) { btn.disabled = false; btn.textContent = "Review it"; $(".err")?.remove(); $("#ask").insertAdjacentHTML("afterend", errorBox(e)); }
   });
@@ -249,10 +251,12 @@ async function reviewPage(id) {
         <button class="btn ink small" id="share" type="button">Save share card for LinkedIn</button>
         ${prompts && (d.findings.length || ai.drawbacks?.length) ? `<button class="btn ghost small" id="copy-prompts" type="button">Copy all fix prompts</button>` : ""}
         <button class="btn ghost small" id="copy-md" type="button">Copy fix list as Markdown</button>
+        ${STATUS.public ? `<button class="btn ghost small" id="copy-link" type="button">Copy link to this review</button>` : ""}
         ${local ? "" : `<button class="btn ghost small" id="again" type="button">Review again after fixing</button>`}</div>
     </aside>
   </div>`);
   $("#share").addEventListener("click", () => shareCard(d).catch((e) => toast(`Couldn't make the card: ${e.message}`)));
+  $("#copy-link")?.addEventListener("click", () => copy(location.href, "Link copied. Anyone can open it until the server restarts."));
   $("#copy-md").addEventListener("click", async () => copy(await api(`/api/reviews/${id}/markdown`), "Fix list copied. Paste it into a GitHub issue."));
   $("#copy-prompts")?.addEventListener("click", async () => copy(await api(`/api/reviews/${id}/prompts.md`), "All fix prompts copied. Give your coding agent one at a time."));
   $$(".copy-prompt").forEach((b) => b.addEventListener("click", (ev) => {

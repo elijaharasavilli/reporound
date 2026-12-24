@@ -11,6 +11,7 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS reviews (id TEXT PRIMARY KEY, repo TEXT NOT NULL, created REAL NOT NULL, score INTEGER NOT NULL,
                                     data TEXT NOT NULL, digest TEXT NOT NULL, stack TEXT NOT NULL);
 CREATE INDEX IF NOT EXISTS reviews_repo ON reviews(repo, created);
+CREATE TABLE IF NOT EXISTS owners (visitor TEXT NOT NULL, kind TEXT NOT NULL, id TEXT NOT NULL, PRIMARY KEY (visitor, kind, id));
 CREATE TABLE IF NOT EXISTS sessions (id TEXT PRIMARY KEY, created REAL NOT NULL, status TEXT NOT NULL, data TEXT NOT NULL);
 """
 
@@ -24,11 +25,22 @@ class Store:
         with self.lock:
             self.db.executescript(SCHEMA)
 
+    # ---- who made what (only used when RepoRound runs online)
+    def own(self, visitor: str, kind: str, id_: str) -> None:
+        with self.lock, self.db:
+            self.db.execute("INSERT OR IGNORE INTO owners VALUES (?,?,?)", (visitor, kind, id_))
+
+    def owned(self, visitor: str, kind: str) -> set[str]:
+        with self.lock:
+            rows = self.db.execute("SELECT id FROM owners WHERE visitor=? AND kind=?", (visitor, kind)).fetchall()
+        return {r["id"] for r in rows}
+
     # ---- reviews
-    def save_review(self, rid: str, repo: str, score: int, data: dict, digest: str, stack: list[str]) -> None:
+    def save_review(self, rid: str, repo: str, score: int, data: dict, digest: str, stack: list[str],
+                    created: float | None = None) -> None:
         with self.lock, self.db:
             self.db.execute("INSERT OR REPLACE INTO reviews VALUES (?,?,?,?,?,?,?)",
-                            (rid, repo, time.time(), score, json.dumps(data), digest, json.dumps(stack)))
+                            (rid, repo, created or time.time(), score, json.dumps(data), digest, json.dumps(stack)))
 
     def review(self, rid: str) -> dict | None:
         with self.lock:
@@ -47,12 +59,14 @@ class Store:
                                   "ORDER BY created DESC LIMIT 1", (r["repo"], r["created"], r["id"])).fetchone()
         return self._review_row(row) if row else None
 
-    def reviews(self, limit: int = 100) -> list[dict]:
-        """Latest review per repo, plus that repo's score history (oldest → newest)."""
+    def reviews(self, limit: int = 100, only: set[str] | None = None) -> list[dict]:
+        """Latest review per repo, plus that repo's score history (oldest → newest). only: just these reviews."""
         with self.lock:
             rows = self.db.execute("SELECT id, repo, created, score FROM reviews ORDER BY created").fetchall()
         by: dict[str, dict] = {}
         for r in rows:
+            if only is not None and r["id"] not in only:
+                continue
             d = by.setdefault(r["repo"].lower(), {"repo": r["repo"], "history": []})
             d["history"].append({"score": r["score"], "created": r["created"]})
             d.update({"id": r["id"], "score": r["score"], "created": r["created"]})
@@ -73,9 +87,10 @@ class Store:
             r = self.db.execute("SELECT data FROM sessions WHERE id=?", (sid,)).fetchone()
         return json.loads(r["data"]) if r else None
 
-    def sessions(self, limit: int = 50) -> list[dict]:
+    def sessions(self, limit: int = 50, only: set[str] | None = None) -> list[dict]:
         with self.lock:
-            rows = self.db.execute("SELECT data FROM sessions ORDER BY created DESC LIMIT ?", (limit,)).fetchall()
+            rows = self.db.execute("SELECT id, data FROM sessions ORDER BY created DESC").fetchall()
+        rows = [r for r in rows if only is None or r["id"] in only][:limit]
         out = []
         for r in rows:
             s = json.loads(r["data"])

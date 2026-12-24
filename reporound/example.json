@@ -1,0 +1,206 @@
+{
+ "id": "example",
+ "repo": "elijaharasavilli/chaosllm",
+ "created": 1798119893.3631806,
+ "score": 94,
+ "data": {
+  "repo": "elijaharasavilli/chaosllm",
+  "url": "https://github.com/elijaharasavilli/chaosllm",
+  "score": 94,
+  "grade": "A",
+  "categories": {
+   "Security": {
+    "score": 25,
+    "max": 25,
+    "about": "No leaked keys, no dangerous code patterns",
+    "issues": 0
+   },
+   "Testing & CI": {
+    "score": 20,
+    "max": 20,
+    "about": "Automated tests that run on every push",
+    "issues": 0
+   },
+   "Code quality": {
+    "score": 14.5,
+    "max": 20,
+    "about": "Readable, small, bug-free code",
+    "issues": 3
+   },
+   "Documentation": {
+    "score": 15,
+    "max": 15,
+    "about": "A README that explains, shows and lets anyone run it",
+    "issues": 0
+   },
+   "Project hygiene": {
+    "score": 10,
+    "max": 10,
+    "about": "The files every serious repo has",
+    "issues": 0
+   },
+   "Recruiter appeal": {
+    "score": 10,
+    "max": 10,
+    "about": "What a recruiter sees in the first 30 seconds",
+    "issues": 0
+   }
+  },
+  "findings": [
+   {
+    "id": "ruff-C901",
+    "category": "Code quality",
+    "severity": "medium",
+    "title": "Function is too complex (many branches)",
+    "detail": "Rule C901: `cmd_bench` is too complex (16 > 10)",
+    "fix": "Split the function: move each branch into its own small function.",
+    "cost": 2.0,
+    "where": [
+     "src/chaosllm/cli.py:463"
+    ]
+   },
+   {
+    "id": "long-funcs",
+    "category": "Code quality",
+    "severity": "low",
+    "title": "1 very long function(s), the longest is cmd_bench() at 64 lines",
+    "detail": "Long functions are hard to read, test and change.",
+    "fix": "Split each into smaller functions with clear names, one job each.",
+    "cost": 2.5,
+    "where": [
+     "src/chaosllm/cli.py:463"
+    ]
+   },
+   {
+    "id": "many-args",
+    "category": "Code quality",
+    "severity": "low",
+    "title": "1 function(s) take 9+ parameters",
+    "detail": "Too many parameters usually means the function does too much.",
+    "fix": "Group related values into a dataclass or dict.",
+    "cost": 1.0,
+    "where": [
+     "src/chaosllm/fix/bench.py:325"
+    ]
+   }
+  ],
+  "strengths": [
+   "No leaked keys or dangerous code patterns found",
+   "201 automated tests in 17 test file(s)",
+   "CI runs the tests on every push",
+   "README covers setup, usage, features and tech",
+   "README shows the project with images or video",
+   "Has a live demo link"
+  ],
+  "stats": {
+   "lines_of_code": 9658,
+   "files": 129,
+   "code_files": 67,
+   "test_files": 17,
+   "tests": 201,
+   "languages": {
+    "Python": 12146,
+    "JavaScript": 535,
+    "HTML": 197,
+    "CSS": 176
+   },
+   "main_language": "Python",
+   "ci_workflows": 1,
+   "env_vars": [
+    "AGENT_MODEL",
+    "AGENT_MODELS",
+    "AGENT_TIMEOUT",
+    "AGENT_TOOL_TIMEOUT",
+    "AID_API_KEY",
+    "AID_BASE_URL",
+    "AID_FALLBACK_MODELS",
+    "AID_MODEL",
+    "CHAOSLLM_MCP_LOG",
+    "CHAOSLLM_MCP_SCENARIO",
+    "CHAOSLLM_MCP_SLOW",
+    "CHAOSLLM_URL",
+    "GITHUB_API_URL",
+    "GITHUB_EVENT_PATH",
+    "GITHUB_REPOSITORY",
+    "GITHUB_RUN_ID",
+    "GITHUB_SERVER_URL",
+    "GITHUB_TOKEN",
+    "MODEL_ID",
+    "NO_COLOR"
+   ],
+   "readme_words": 4411,
+   "stars": 0,
+   "has_live_demo": true,
+   "ruff_issues": 1
+  },
+  "ai_summary": "",
+  "ai": null,
+  "stack": [
+   "Python",
+   "JavaScript",
+   "HTML",
+   "CSS",
+   "Node.js",
+   "LlamaIndex",
+   "OpenAI API",
+   "Gemini API",
+   "Groq",
+   "Anthropic API",
+   "Ollama",
+   "RAG",
+   "MCP",
+   "GitHub Actions",
+   "Azure",
+   "REST APIs",
+   "pytest"
+  ],
+  "key_files": [
+   "src/chaosllm/cli.py",
+   "src/chaosllm/proxy.py",
+   "src/chaosllm/formats.py",
+   "src/chaosllm/runner.py",
+   "src/chaosllm/fix/finders.py",
+   "src/chaosllm/fix/bench.py"
+  ],
+  "info": {
+   "owner": "elijaharasavilli",
+   "name": "chaosllm",
+   "description": "",
+   "homepage": "",
+   "topics": [],
+   "stars": 0,
+   "forks": 0,
+   "language": "",
+   "pushed_at": "",
+   "fork": false,
+   "archived": false,
+   "size_kb": 0,
+   "default_branch": "",
+   "license": "",
+   "private": false
+  },
+  "version": "1.2.0",
+  "previous_score": null,
+  "previous_id": null
+ },
+ "digest": "# Repo: elijaharasavilli/chaosllm  (https://github.com/elijaharasavilli/chaosllm)\n\nStack detected: Python, JavaScript, HTML, CSS, Node.js, LlamaIndex, OpenAI API, Gemini API, Groq, Anthropic API, Ollama, RAG, MCP, GitHub Actions, Azure, REST APIs, pytest\n\nSize: 9,658 lines of code, 67 code files, 201 tests, CI workflows: 1\n\nSettings read from env: AGENT_MODEL, AGENT_MODELS, AGENT_TIMEOUT, AGENT_TOOL_TIMEOUT, AID_API_KEY, AID_BASE_URL, AID_FALLBACK_MODELS, AID_MODEL, CHAOSLLM_MCP_LOG, CHAOSLLM_MCP_SCENARIO, CHAOSLLM_MCP_SLOW, CHAOSLLM_URL, GITHUB_API_URL, GITHUB_EVENT_PATH, GITHUB_REPOSITORY\n\nRepo Review score: 94/100 (A). Problems found:\n  - [medium] Function is too complex (many branches) at src/chaosllm/cli.py:463\n  - [low] 1 very long function(s), the longest is cmd_bench() at 64 lines at src/chaosllm/cli.py:463\n  - [low] 1 function(s) take 9+ parameters at src/chaosllm/fix/bench.py:325\n\nFolder tree:\n.env.example\n.gitignore\nCHANGELOG.md\nLICENSE\nREADME.md\nUPDATE-v0.3.md\naction.yml\nchaosllm.yaml\npyproject.toml\ncase-studies/\n  README.md\n  aid-after.md\n  aid-before.md\n  aid_agent.py\n  frameworks.md\ndocs/\n  .nojekyll\n  fixes-page.png\n  index.html\n  report-after.png\n  report-before.png\n  robust-report.md\n  tutorial-report.md\nexamples/\n  claude_agent.py\n  claude_tutorial_agent.py\n  gemini_agent.py\n  gemini_tutorial_agent.py\n  mcp_agent.py\n  mcp_tutorial_agent.py\n  mcp_weather_server.py\n  rag_agent.py\n  rag_agent.recording.json\n  rag_tutorial_agent.py\n  responses_agent.py\n  robust_agent.py\n  tool_server.py\n  tutorial_agent.py\nnpm/\n  LICENSE\n  README.md\n  package.json\ntests/\n  conftest.py\n  raw_mcp_server.py\n  site.test.mjs\n  test_bench_skips.py\n  test_command_and_handler.py\n  test_contract.py\n  test_faults_and_mock.py\n  test_fix.py\n  test_formats.py\n  test_mcp.py\n  test_part2.py\n  test_prcomment.py\n  test_proxy.py\n  test_recording.py\n  test_runner_and_cli.py\n  test_site.py\n  test_web_tools.py\n.github/\n  workflows/\n    ci.yml\n  drivers/\n    llm_driver.py\n    smolagents_driver.py\n  frameworks/\n    agno.md\n    crewai.md\n    haystack.md\n    langgraph.md\n    llamaindex.md\n    openaiagents.md\n    pydantic.md\n  site/\n    crash.js\n    favicon.svg\n    marker.svg\n    og.png\n    page.js\n    scenes.js\n    style.css\n  node/\n    .gitignore\n    agent.mjs\n    package-lock.json\n    package.json\n    tutorial-agent.mjs\nsrc/\n  chaosllm/\n    __init__.py\n…\n\nREADME (start):\n<div align=\"center\">\n\n# ChaosLLM\n\n<a href=\"https://elijaharasavilli.github.io/chaosllm/\"><img src=\"docs/site/og.png\" alt=\"A sheet of agent code hits a wall marked 429 and shatters. Your AI app works. Until the API doesn't.\" width=\"100%\" /></a>\n\n### [See the crash tests live](https://elijaharasavilli.github.io/chaosllm/)\n\n**Chaos testing for LLM apps and AI agents, and the fixes that go with it.**\nFind out how your app behaves when the AI API rate-limits you, goes down, hangs, or returns broken tool calls,\nand when its tools and document search fail, *before* your users find out. Then find the exact line, fix it, and prove the fix.\n\n[![CI](https://github.com/elijaharasavilli/chaosllm/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/chaosllm/actions/workflows/ci.yml)\n![Python](https://img.shields.io/badge/Python-3.10%2B-0F1C26?logo=python&logoColor=E4EAE8)\n![Scenarios](https://img.shields.io/badge/scenarios-36-0B7A63?labelColor=0F1C26)\n![License](https://img.shields.io/badge/license-MIT-0B7A63?labelColor=0F1C26)\n[![PyPI](https://img.shields.io/pypi/v/chaosllm?color=0B7A63&labelColor=0F1C26)](https://pypi.org/project/chaosllm/)\n\n<img src=\"docs/report-before.png\" alt=\"ChaosLLM report: a typical tutorial agent fails most scenarios\" width=\"49%\" />\n<img src=\"docs/report-after.png\" alt=\"ChaosLLM report: the hardened agent scores A\" width=\"49%\" />\n\n</div>\n\n### 🎬 Demo (71s, with voiceover)\n\nhttps://github.com/user-attachments/assets/5721310c-e6a3-4df9-90f1-e7bb9f70e986\n\n## Why\n\nEvery LLM app talks to an API that fails in ways normal tests never cover:\n\n- free tiers answer **429 rate limit** in the middle of a task\n- models get **retired** and start answering 404\n- a request **hangs** forever (the OpenAI SDK's default timeout is 10 minutes)\n- the model returns **cut-off JSON** in a tool call, or calls a **tool that doesn't exist**\n- a stream **dies halfway** through the answer\n\nUnit tests use happy fake responses, so these bugs ship. ChaosLLM sits between your app and the API and makes\nthose failures happen on purpose, one scenario at a time, then gives your app a **resilience score** and tells you\nexactly what to fix.\n\nI built it after my own project ([Ask India's Data](https://github.com/elijaharasavilli/Ask-Indias-Data)) kept\nbreaking on free-tier 429s, retired models and dropped Gemini thought signatures.\n\n## Features\n\n- **16 real failure scenarios**: 429 with Retry-After, 503, 500, latency, hangs, dropped connections, a retired\n  model, cut-off tool JSON, a hallucinated tool, empty replies, empty `choices`, a cut stream, context overflow,\n  quota exhausted, a full outage and a random mix\n- **8 MCP tool scenarios**: slow, failing, hung, huge, garbled, renamed tools and a crashing MCP server, scored\n  in the same run (`chaosllm mcp -- your-server`)\n- **New in 0.4, 8 web tool scenarios and 4 for document search (RAG)**: a weather API that hangs, a vector database\n  that finds nothing, a sign-in page instead of data ([how](#web-tools-and-document-search-rag))\n- **New in 0.4, record and replay**: save one real run, then crash-test your own conversations offline, with no key\n  and no cost ([how](#record-and-replay))\n- **New in 0.4, a rules file**: `chaosllm.yaml` says what must never break, and `chaosllm check` blocks the pull\n  request that breaks it ([how](#the-rules-file))\n- **A resilience score and a grade** for your app, with a fix tip for every failed scenario\n- **Extra checks**: does your app hammer the API, and does \n\nKEY CODE:\n--- FILE src/chaosllm/cli.py (569 lines) [truncated]\n\"\"\"Command line: chaosllm run | record | check | scan | fix | cost | list | serve | init | mcp | pr-comment.\"\"\"\n\nfrom __future__ import annotations\n\nimport argparse\nimport os\nimport sys\nimport time\nfrom pathlib import Path\n\nfrom . import __version__\nfrom . import badge as B\nfrom . import report as R\nfrom .cli_args import build_parser\nfrom .initcmd import init as init_workflow\nfrom .proxy import ChaosProxy\nfrom .runner import ScenarioResult, run_command\nfrom .scenarios import GROUPS, QUICK_SET, SCENARIOS, Options, resolve\n\n\ndef _utf8_console() -> None:\n    for s in (sys.stdout, sys.stderr):\n        try:\n            s.reconfigure(encoding=\"utf-8\", errors=\"replace\")  # type: ignore[attr-defined]\n        except (AttributeError, ValueError):\n            pass\n\n\ndef _options(a: argparse.Namespace) -> Options:\n    return Options(hang_seconds=a.hang_seconds, slow_seconds=a.slow_seconds, retry_after=a.retry_after, seed=a.seed)\n\n\ndef _run_args_error(a: argparse.Namespace) -> str:\n    \"\"\"The reason the run can't start, or \"\" if the arguments are fine.\"\"\"\n    if a.mode == \"passthrough\" and not a.upstream:\n        return \"--mode passthrough needs --upstream (e.g. https://api.openai.com/v1)\"\n    if a.mode == \"passthrough\" and a.replay:\n        return \"--replay answers from a recording, so it can't be used with --mode passthrough\"\n    return \"\"\n\n\ndef _progress_printer(color: bool):\n    \"\"\"Live progress for `chaosllm run`: a fading \"…\" line while a scenario runs, then its result.\"\"\"\n\n    def running(name: str) -> None:\n        if color:\n            label = \"baseline (no chaos)\" if name == \"baseline\" else SCENARIOS[name].title\n            print(R._c(f\"  … {label}\", \"90\", color), end=\"\\r\", flush=True)\n\n    def baseline(res: ScenarioResult) -> None:\n        ok = res.verdict == \"RECOVERED\"\n        print(R._c(\"✔ baseline: app works through the proxy\" if ok else \"✘ baseline failed\", \"32\" if ok else \"31\", color))\n        if ok:\n            print()\n\n    def progress(name: str, res: ScenarioResult | None) -> None:\n        if res is None:\n            running(name)\n            return\n        if color:\n            print(\" \" * 70, end=\"\\r\")\n        if name == \"baseline\":\n            baseline(res)\n        else:\n            print(R.line(res, color))\n\n    return progress\n\n\ndef _write_outputs(rep, a: argparse.Namespace) -> None:\n    \"\"\"--report and --badge files. A file that can't be written is reported, never fatal.\"\"\"\n    for kind, paths, writer in ((\"report\", a.report, R.write), (\"badge\", a.badge, B.write)):\n        for path in paths or []:\n            try:\n                writer(rep, path)\n                print(f\"{kind} written: {path}\")\n            except (OSError, ValueError) as e:\n                print(f\"could not write {kind} {path}: {e}\", file=sys.stderr)\n\n\ndef _print_summary(rep, color: bool) -> None:\n    # Results were already printed live, so only the summary part is printed here.\n    summary = R.to_text(rep, color).split(\"\\n\")\n    if not rep.aborted:\n        summary = summary[len(rep.results):]\n    print(\"\\n\".join(summary).strip(\"\\n\"))\n\n\ndef cmd_run(a: argparse.Namespace) -> int:\n    try:\n        picked = resolve(a.scenarios)\n    except KeyError as e:\n        print(f\"error: {e.args[0]}\", file=sys.stderr)\n        return 2\n    if problem := _run_args_error(a):\n        print(f\"error: {problem}\", file=sys.stderr)\n        return 2\n    color = R._color_ok()\n    plus = \" (+ the ones for the tools your app uses)\" if a.scenarios in (\"all\", \"quick\") else \"\"\n    mode = f\"replay of {a.replay}\" if a.replay else a.mode\n    print(R._c(f\"ChaosLLM {__version__}\", \"1\", color) + f\"  ·  {len(picked)} scenarios{plus}  ·  mode {mode}\"\n          f\"  ·  timeout {a.timeout:g}s each\")\n    print(f\"Target: {a.command}\\n\")\n    try:\n        # Keywords stay keywords, so 'all' and 'quick' can add the MCP scenarios when the app uses MCP.\n        which = a.scenarios if a.scenarios in GROUPS else [s.name for s in picked]\n        rep = run_command(a.command, which, mode=a.mode, upstream=a.upstream,\n                          timeout=a.timeout, env=a.env, expect_output=a.expect, options=_options(a),\n                          cwd=a.cwd, skip_baseline=a.no_baseline, on_progress=_progress_printer(color), shell=a.shell,\n                          tools=a.tool, search=a.search, replay=a.replay)\n    except ValueError as e:\n        print(f\"error: {e}\", file=sys.stderr)\n        return 2\n    except KeyboardInterrupt:\n        print(\"\\nstopped.\")\n        return 130\n    _print_summary(rep, color)\n    _write_outputs(rep, a)\n    if rep.aborted:\n        return 2\n    return 1 if rep.score < a.fail_under else 0\n\n\ndef cmd_record(a: argparse.Namespace) -> int:\n    from .runner import RunConfig, record_command\n    if os.path.exists(a.output) and not a.force:\n        print(f\"error: {a.output} already exists (use --force to record it again)\", file=sys.stderr)\n        return 2\n    cfg = RunConfig(mode=\"passthrough\" if a.upstream else \"mock\", upstream=a.upstream, timeout=a.timeout, env=a.env,\n                    expect_output=a.expect, cwd=a.cwd, shell=a.shell, tools=a.tool, search=a.search)\n    print(f\"Recording one run of: {a.command}  ({a.upstream or 'built-in fake LLM'})\\n\")\n    try:\n        rec, result, problem = record_command(a.command, cfg)\n        if not problem:\n            rec.save(a.output)\n    except (ValueError, OSError) as e:\n        print(f\"error: {e}\", file=sys.stderr)\n        return 2\n    if problem:\n        print(f\"Not saved. {problem.replace('so the scenarios were skipped', 'so there is nothing to record')}\",\n              file=sys.stderr)\n        print(result.stderr_tail or result.stdout_tail or result.error, file=sys.stderr)\n        return 2\n    parts = [f\"{len(rec.llm)} AI answer(s)\"]\n    parts += [f\"{len(rec.embeddings)} embedding(s)\"] * bool(rec.embeddings)\n    parts += [f\"{len(rec.http)} web tool call(s) to {', '.join(rec.tools)}\"] * bool(rec.http)\n    print(f\"Saved {a.output}: {', '.join(parts)}.\")\n    print(\"API keys are not in it, but your p\n\n--- FILE src/chaosllm/proxy.py (588 lines) [truncated]\n\"\"\"The chaos proxy: an OpenAI-compatible HTTP server that misbehaves on purpose.\n\nPoint your app's base URL at `proxy.url` (it ends in /v1). Three modes:\n  * mock        - answers come from a built-in fake LLM (free, offline, repeatable)\n  * passthrough - healthy requests are forwarded to a real API (your key is passed through)\n  * replay      - answers come from a recording of a real run (see recording.py)\n\"\"\"\n\nfrom __future__ import annotations\n\nimport json\nimport socket\nimport threading\nimport time\nfrom dataclasses import asdict, dataclass, field\nfrom http.server import BaseHTTPRequestHandler, ThreadingHTTPServer\nfrom typing import Any\n\nimport httpx\n\nfrom . import embeddings as emb\nfrom . import formats as fmts\nfrom . import mock, sse\nfrom ._version import __version__\nfrom .dashboard import PAGE as DASHBOARD_PAGE\nfrom .faults import Ctx, Delay, Drop, ErrorReply, Fault, Hang, Mutate, TruncateStream\nfrom .recording import Player, Recording\n\n\n@dataclass\nclass RequestRecord:\n    n: int\n    started: float  # seconds since the proxy started\n    finished: float\n    model: str\n    stream: bool\n    fault: str | None  # e.g. \"rate_limit (429)\"; None when healthy\n    outcome: str  # \"200\", \"429\", \"hang\", \"drop\", \"truncated\"...\n    retry_after: float | None = None\n    api: str = \"openai\"  # which API format the app used: openai, responses, azure, anthropic, gemini\n    bytes_in: int = 0  # size of the request body the app sent\n    broken: bool = False  # answered 200 but with a broken body on purpose (empty reply, bad tool JSON...)\n\n\n@dataclass\nclass Stats:\n    requests: int\n    faults_injected: int\n    healthy_answers: int\n    retry_after_given: int\n    retry_after_respected: int\n    max_requests_per_second: int\n    outcomes: dict[str, int] = field(default_factory=dict)\n    apis: dict[str, int] = field(default_factory=dict)\n    max_request_bytes: int = 0\n    wasted_calls: int = 0  # calls with no usable answer: errors, drops, hangs, cut streams, broken bodies\n    embeddings: int = 0  # embedding requests (counted apart from the AI answers)\n    embedding_faults: int = 0\n\n    def to_dict(self) -> dict[str, Any]:\n        return asdict(self)\n\n\nclass ChaosProxy:\n    \"\"\"Start with `with ChaosProxy(faults) as p:` or call start()/stop() yourself.\"\"\"\n\n    def __init__(\n        self,\n        faults: list[Fault] | None = None,\n        *,\n        mode: str = \"mock\",\n        upstream: str | None = None,\n        host: str = \"127.0.0.1\",\n        port: int = 0,\n        mock_answer: str = mock.DEFAULT_ANSWER,\n        upstream_timeout: float = 120.0,\n        player: Player | None = None,\n    ):\n        if mode not in (\"mock\", \"passthrough\", \"replay\"):\n            raise ValueError(\"mode must be 'mock', 'passthrough' or 'replay'\")\n        if mode == \"replay\" and player is None:\n            raise ValueError(\"replay mode needs a recording: player=Player(Recording.load(path))\")\n        if mode == \"passthrough\" and not upstream:\n            raise ValueError(\"passthrough mode needs an upstream URL, e.g. https://api.openai.com/v1\")\n        self.faults = list(faults or [])\n        self.embedding_faults: list[Fault] = []  # faults for embeddings requests, which are counted apart\n        self.player = player\n        self.recorder: Recording | None = None  # set it to write down every healthy answer\n        self.embedding_records: list[RequestRecord] = []\n        self.mode = mode\n        self.upstream = (upstream or \"\").rstrip(\"/\")\n        self.host, self._port = host, port\n\n\n--- FILE src/chaosllm/formats.py (540 lines) [truncated]\n\"\"\"API formats: how ChaosLLM speaks OpenAI chat, OpenAI Responses, Azure OpenAI, Claude and Gemini.\n\nInside, ChaosLLM always works with one shape: an OpenAI chat-completions request and response. Each format here\ntranslates a native request into that shape (so schedules, the mock LLM and the response mutations work the same\nfor every API) and translates the answer back, including streaming events and error bodies, so the app's own\nSDK sees exactly what the real API would send.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport json\nimport time\nimport uuid\nfrom typing import Any\nfrom urllib.parse import parse_qsl, urlencode\n\nfrom . import mock\nfrom .faults import ErrorReply\nfrom .native import _anthropic_block, _gemini_part, _gemini_tools, _Turn\n\n\ndef _sse(data: Any, event: str | None = None) -> bytes:\n    text = data if isinstance(data, str) else json.dumps(data)\n    return ((f\"event: {event}\\n\" if event else \"\") + f\"data: {text}\\n\\n\").encode()\n\n\ndef error_kind(e: ErrorReply) -> str:\n    \"\"\"What an ErrorReply means, independent of any API's wording.\"\"\"\n    code = (e.code or \"\") + \" \" + (e.type or \"\")\n    if e.status == 429:\n        return \"quota\" if \"insufficient_quota\" in code else \"rate_limit\"\n    if e.status == 404:\n        return \"not_found\"\n    if e.status == 400:\n        return \"context\" if \"context\" in code else \"bad_request\"\n    if e.status == 503:\n        return \"unavailable\"\n    if e.status >= 500:\n        return \"server\"\n    return \"other\"\n\n\ndef _choice_message(chat: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:\n    \"\"\"(assistant message, finish_reason), or (None, '') for an empty choices list.\"\"\"\n    choices = chat.get(\"choices\") or []\n    if not choices:\n        return None, \"\"\n    return choices[0].get(\"message\") or {}, choices[0].get(\"finish_reason\") or \"stop\"\n\n\ndef _parse_args(raw: str | None) -> tuple[dict[str, Any], bool]:\n    \"\"\"(arguments, ok). Cut-off JSON gives ({}, False).\"\"\"\n    try:\n        val = json.loads(raw or \"{}\")\n        return (val if isinstance(val, dict) else {}), isinstance(val, dict)\n    except json.JSONDecodeError:\n        return {}, False\n\n\ndef _tokens(chat: dict[str, Any]) -> tuple[int, int]:\n    u = chat.get(\"usage\") or {}\n    return int(u.get(\"prompt_tokens\") or 1), int(u.get(\"completion_tokens\") or 1)\n\n\ndef _chunks(text: str, size: int = 12) -> list[str]:\n    return [text[i:i + size] for i in range(0, len(text), size)] or []\n\n\nclass Format:\n    \"\"\"One API format. Subclasses override what differs.\"\"\"\n\n    name = \"openai\"\n    label = \"OpenAI chat completions\"\n\n    def match(self, path: str) -> bool:\n        return path.endswith(\"/chat/completions\")\n\n    # request ------------------------------------------------------------------------------------------\n    def is_stream(self, body: dict[str, Any], path: str, query: str) -> bool:\n        return bool(body.get(\"stream\"))\n\n    def to_chat(self, body: dict[str, Any], path: str, query: str) -> dict[str, Any]:\n        return body\n\n    # response -----------------------------------------------------------------------------------------\n    def from_chat(self, chat: dict[str, Any], body: dict[str, Any]) -> dict[str, Any]:\n        return chat\n\n    def chat_from_native(self, native: dict[str, Any]) -> dict[str, Any]:\n        return native\n\n    def stream_events(self, chat: dict[str, Any], body: dict[str, Any]) -> list[bytes]:\n        events = [_sse(c) for c in mock.to_stream_chunks(chat)]\n        if (body.get(\"stream_options\") or {}).get(\"include_usage\"\n\n--- FILE src/chaosllm/runner.py (521 lines) [truncated]\n\"\"\"Run an app under each chaos scenario and grade how it behaves.\"\"\"\n\nfrom __future__ import annotations\n\nimport os\nimport re\nimport sys\nimport tempfile\nimport threading\nimport time\nfrom collections.abc import Callable\nfrom dataclasses import asdict, dataclass, field\nfrom typing import Any\n\nfrom .mcp_proxy import clear_session, write_session\nfrom .mcp_proxy import read_log as read_mcp_log\nfrom .process import (  # noqa: F401 - part of this module's API\n    Outcome,\n    looks_crashed,\n    run_process,\n    split_command,\n)\nfrom .proxy import ChaosProxy, Stats\nfrom .recording import Recording\nfrom .scenarios import GRACEFUL, RECOVER, Options, Scenario, extras, resolve\nfrom .wiring import Wiring, wait_until_quiet\n\n# Verdicts, best to worst\nRECOVERED = \"RECOVERED\"  # finished the task despite the fault\nGRACEFUL_FAIL = \"FAILED_GRACEFULLY\"  # stopped with a clear error, no crash\nWRONG_OUTPUT = \"WRONG_OUTPUT\"  # exit 0 but the expected output was missing\nCRASHED = \"CRASHED\"  # unhandled exception / traceback\nHUNG = \"HUNG\"  # had to be killed by ChaosLLM's timeout\nNOT_TRIGGERED = \"NOT_TRIGGERED\"  # the fault never fired (e.g. stream fault but app doesn't stream)\n\n@dataclass\nclass Check:\n    name: str\n    ok: bool\n    detail: str\n\n\n@dataclass\nclass ScenarioResult:\n    name: str\n    title: str\n    expect: str\n    verdict: str\n    passed: bool\n    points: float  # 0, 0.5 or 1 (ignored when NOT_TRIGGERED)\n    seconds: float\n    exit_code: int | None\n    stats: dict[str, Any]\n    checks: list[Check]\n    fix: str\n    what: str\n    stdout_tail: str = \"\"\n    stderr_tail: str = \"\"\n    error: str = \"\"\n\n    @property\n    def counted(self) -> bool:\n        return self.verdict != NOT_TRIGGERED\n\n\n@dataclass\nclass Report:\n    target: str\n    mode: str\n    started_at: str\n    results: list[ScenarioResult] = field(default_factory=list)\n    baseline: ScenarioResult | None = None\n    aborted: str = \"\"\n    notes: list[str] = field(default_factory=list)  # things to know about this run, e.g. a tool never called\n    setup: dict[str, Any] = field(default_factory=dict)  # tools, search and replay, for `chaosllm verify`\n    rules: dict[str, Any] | None = None  # the verdict on chaosllm.yaml, when `chaosllm check` ran it\n\n    @property\n    def apis(self) -> list[str]:\n        \"\"\"Labels of the API formats the app used, e.g. [\"Claude (Anthropic Messages)\"].\"\"\"\n        from .formats import BY_NAME\n        seen: dict[str, None] = {}\n        for r in ([self.baseline] if self.baseline else []) + self.results:\n            for name in (r.stats.get(\"apis\") or {}):\n                seen[name] = None\n        return [BY_NAME[n].label if n in BY_NAME else n for n in seen]\n\n    @property\n    def counted(self) -> list[ScenarioResult]:\n        return [r for r in self.results if r.counted]\n\n    @property\n    def score(self) -> float:\n        rs = self.counted\n        if not rs:\n            return 0.0\n        return round(100 * sum(r.points for r in rs) / len(rs), 1)\n\n    @property\n    def grade(self) -> str:\n        if self.aborted:\n            return \"-\"\n        s = self.score\n        return \"A\" if s >= 90 else \"B\" if s >= 75 else \"C\" if s >= 60 else \"D\" if s >= 40 else \"F\"\n\n    @property\n    def passed(self) -> int:\n        return sum(1 for r in self.counted if r.passed)\n\n    @property\n    def total_calls(self) -> int:\n        return sum(r.stats.get(\"requests\", 0) for r in self.results)\n\n    @property\n    def wasted_calls(self) -> int:\n        \"\"\"Calls that got no usable answer (errors,\n\n--- FILE src/chaosllm/fix/finders.py (420 lines) [truncated]\n\"\"\"Static finders: point at the exact lines that make an AI app fragile.\n\nReads Python files with the standard `ast` module (never imports or runs the code). Each finding names a\nfix recipe and the ChaosLLM scenarios that would expose it, so a chaos run can confirm it.\n\nSilence a line with a comment:  # chaosllm: ignore   or   # chaosllm: ignore[timeout]\n\"\"\"\n\nfrom __future__ import annotations\n\nimport ast\nimport os\nimport re\nfrom collections.abc import Iterable, Iterator\nfrom dataclasses import asdict, dataclass, field\nfrom pathlib import Path\n\nfrom .recipes import RECIPES\n\nSECONDARY_DIRS = {\"examples\", \"example\", \"docs\", \"doc\", \"cookbook\", \"cookbooks\", \"notebooks\", \"benchmarks\",\n                  \"scripts\"}\nSKIP_DIRS = {\".git\", \".hg\", \".venv\", \"venv\", \"env\", \"node_modules\", \"site-packages\", \"__pycache__\", \"build\",\n             \"dist\", \".tox\", \".nox\", \".mypy_cache\", \".ruff_cache\", \".pytest_cache\", \".eggs\"}\nTEST_DIR_NAMES = {\"tests\", \"test\", \"testing\"}\nMAX_FILE_BYTES = 1_500_000\n\n# AI SDK clients that default to a very long (or no) timeout. value = keyword(s) that set a timeout.\nCLIENTS: dict[str, tuple[str, ...]] = {\n    \"OpenAI\": (\"timeout\",), \"AsyncOpenAI\": (\"timeout\",),\n    \"AzureOpenAI\": (\"timeout\",), \"AsyncAzureOpenAI\": (\"timeout\",),\n    \"Anthropic\": (\"timeout\",), \"AsyncAnthropic\": (\"timeout\",),\n    \"AnthropicBedrock\": (\"timeout\",), \"AnthropicVertex\": (\"timeout\",),\n    \"Groq\": (\"timeout\",), \"AsyncGroq\": (\"timeout\",),\n    \"Together\": (\"timeout\",), \"AsyncTogether\": (\"timeout\",),\n    \"Cerebras\": (\"timeout\",), \"AsyncCerebras\": (\"timeout\",),\n}\nLITELLM_CALLS = {\"completion\", \"acompletion\", \"responses\", \"aresponses\"}\nAI_HINTS = re.compile(\n    r\"openai|anthropic|google\\.genai|google\\.generativeai|groq|litellm|mistral|cohere|together|\"\n    r\"chat/completions|/v1/messages|generateContent|api\\.openai\\.com|generativelanguage\", re.I)\nIGNORE_RE = re.compile(r\"#\\s*chaosllm:\\s*ignore(?:\\[([\\w,\\s-]+)\\])?\", re.I)\n\n\n@dataclass\nclass Finding:\n    rule: str  # = the recipe key\n    title: str\n    message: str  # what is wrong on this line, specifically\n    file: str  # relative to the scanned folder, with / separators\n    line: int\n    end_line: int\n    function: str  # enclosing function (\"\" = module level)\n    code: str  # the offending lines\n    scenarios: list[str]\n    severity: str  # high | medium\n    confidence: str  # high | medium\n    confirmed_by: list[str] = field(default_factory=list)  # failing chaos scenarios that match\n\n    @property\n    def id(self) -> str:\n        return f\"{self.rule}:{self.file}:{self.line}\"\n\n    def to_dict(self) -> dict:\n        d = asdict(self)\n        d[\"id\"] = self.id\n        return d\n\n\n# --------------------------------------------------------------------------- helpers\n\n\ndef _name(node: ast.AST) -> str:\n    \"\"\"Last part of a called name: OpenAI for OpenAI(...) and openai.OpenAI(...).\"\"\"\n    if isinstance(node, ast.Name):\n        return node.id\n    if isinstance(node, ast.Attribute):\n        return node.attr\n    return \"\"\n\n\ndef _dotted(node: ast.AST) -> str:\n    parts: list[str] = []\n    while isinstance(node, ast.Attribute):\n        parts.append(node.attr)\n        node = node.value\n    if isinstance(node, ast.Name):\n        parts.append(node.id)\n    return \".\".join(reversed(parts))\n\n\ndef _kwargs(call: ast.Call) -> set[str]:\n    return {k.arg for k in call.keywords if k.arg}\n\n\ndef _has_star_kwargs(call: ast.Call) -> bool:\n    return any(k.arg is None for k in call.keywords)\n\n\ndef _catches(handler: ast.ExceptHand\n\n--- FILE src/chaosllm/fix/bench.py (411 lines) [truncated]\n\"\"\"ResilienceBench: small projects with one planted resilience bug each, and a hidden check per case.\n\nFor every case: 1) does `scan` find the bug (detection), 2) does the fixer produce a fix its own loop\nverifies, 3) does that patch pass the HIDDEN check, which the fixer never sees (real correctness). Run it\nwith different models to compare them on the same bugs:\n\n    chaosllm bench --provider gemini -o bench.md\n\nA case where the model never answered (network down, busy, daily quota gone) is SKIPPED, not failed: it is\nretried once after a pause, left out of the score, and `--resume bench.json` runs only those cases later.\n\"\"\"\n\nfrom __future__ import annotations\n\nimport json\nimport shutil\nimport subprocess\nimport sys\nimport tempfile\nimport time\nfrom collections.abc import Callable\nfrom dataclasses import asdict, dataclass, field\nfrom pathlib import Path\n\nfrom .finders import scan_path\nfrom .llm import ModelUnreachable, QuotaUsedUp\nfrom .patcher import Complete, fix_finding\nfrom .verify import run_tests\n\n# 2: selective_retry shows where the SDK's error classes live (v1 hid them, so every model guessed wrong).\nBENCH_VERSION = 2\nTEST_TIMEOUT = 120.0  # a planted endless retry must not hang a test for 30 minutes\n\nFAKESDK = '''\"\"\"Stand-in for an AI SDK: records how clients are created.\"\"\"\n\n\nclass _Client:\n    last_kwargs = None\n\n    def __init__(self, **kwargs):\n        type(self).last_kwargs = kwargs\n\n\nclass OpenAI(_Client):\n    pass\n\n\nclass AsyncOpenAI(_Client):\n    pass\n\n\nclass Anthropic(",
+ "stack": [
+  "Python",
+  "JavaScript",
+  "HTML",
+  "CSS",
+  "Node.js",
+  "LlamaIndex",
+  "OpenAI API",
+  "Gemini API",
+  "Groq",
+  "Anthropic API",
+  "Ollama",
+  "RAG",
+  "MCP",
+  "GitHub Actions",
+  "Azure",
+  "REST APIs",
+  "pytest"
+ ]
+}

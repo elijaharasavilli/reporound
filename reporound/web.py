@@ -1,6 +1,7 @@
 """The web app: FastAPI JSON API + the single-page UI in static/."""
 from __future__ import annotations
 
+import json
 import os
 import time
 from collections import defaultdict, deque
@@ -13,6 +14,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .github import GitHubError, parse_repo, parse_user
+from .public import COOKIE, YEAR, ai_budget, client_ip, is_public, visitor_of
 from .interview import KIND_LABEL, ROUNDS
 from .compare import compare_markdown
 from .prompts import prompts_markdown, review_prompts
@@ -72,8 +74,24 @@ def core(request: Request) -> App:
     return request.app.state.core
 
 
-def is_public() -> bool:
-    return os.environ.get("REPOROUND_PUBLIC", "") == "1"
+def visitor(request: Request) -> str:
+    """The anonymous number of this visitor. Empty on your own computer, where everything is yours."""
+    return getattr(request.state, "visitor", "")
+
+
+def ai_left(request: Request) -> bool:
+    """Online the AI keys are shared. When today's part is used up the review still works, without the AI notes."""
+    if not is_public():
+        return True
+    peer = request.client.host if request.client else None
+    return request.app.state.ai_budget.take(client_ip(request.headers, peer))
+
+
+def my_session(sid: str, request: Request) -> str:
+    """Online an interview (with the answers and the resume in it) opens only for the visitor who gave it."""
+    if is_public() and sid not in core(request).store.owned(visitor(request), "session"):
+        raise HTTPException(404, "Interview not found.")
+    return sid
 
 
 def guard(fn, *a, **kw):
@@ -102,24 +120,27 @@ def _found(item, what: str):
 @router.get("/api/status")
 def status(c: App = Depends(core)):
     return {"version": __version__, "ai": c.ai.enabled, "providers": [p.name for p in c.cfg.providers],
-            "github_token": bool(c.cfg.github_token), "local_allowed": not is_public(), "languages": LANGUAGES,
+            "github_token": bool(c.cfg.github_token), "local_allowed": not is_public(), "public": is_public(), "languages": LANGUAGES,
             "rounds": {k: v[0] for k, v in ROUNDS.items()}}
 
 
 @router.post("/api/review")
-def start_review(body: ReviewIn, c: App = Depends(core)):
+def start_review(body: ReviewIn, request: Request, c: App = Depends(core)):
     t = body.target.strip()
     mode = detect_mode(t, body.mode)
-    common = {"use_ai": body.use_ai, "language": body.language}
+    use_ai = body.use_ai and c.ai.enabled and ai_left(request)
+    common = {"use_ai": use_ai, "language": body.language, "visitor": visitor(request)}
+    note = "Today's free AI reviews are used up, so this one has no AI notes. The score is the same." if body.use_ai and c.ai.enabled and not use_ai else ""
     if mode == "local":
         if is_public():
             raise HTTPException(400, "Reviewing local folders only works when you run RepoRound on your own computer.")
         return {"job": c.start_job("local", path=t, **common), "mode": mode}
     if mode == "repo":
         guard(parse_repo, t)
-        return {"job": c.start_job("repo", ref=t, **common), "mode": mode}
+        return {"job": c.start_job("repo", ref=t, **common), "mode": mode, "note": note}
     guard(parse_user, t)
-    return {"job": c.start_job("user", user=t, limit=body.limit, **common), "mode": "user"}
+    limits = {"limit": min(body.limit, 6), "ai_limit": 1} if is_public() else {"limit": body.limit}
+    return {"job": c.start_job("user", user=t, **limits, **common), "mode": "user", "note": note}
 
 
 @router.get("/api/jobs/{jid}")
@@ -131,8 +152,8 @@ def job(jid: str, c: App = Depends(core)):
 
 
 @router.get("/api/reviews")
-def reviews(c: App = Depends(core)):
-    return c.store.reviews()
+def reviews(request: Request, c: App = Depends(core)):
+    return c.store.reviews(only=c.store.owned(visitor(request), "review") if is_public() else None)
 
 
 @router.get("/api/reviews/{rid}")
@@ -184,48 +205,53 @@ async def resume(file: UploadFile = File(...)):
 
 
 @router.post("/api/interviews")
-def start(body: StartIn, c: App = Depends(core)):
+def start(body: StartIn, request: Request, c: App = Depends(core)):
+    if c.ai.enabled and not ai_left(request):
+        raise HTTPException(429, "Today's free AI interviews are used up. Come back tomorrow, or run RepoRound on your own computer with a free key.")
     lang = body.language if body.language in LANGUAGES else "English"
-    return public_session(guard(c.start_interview, body.review_ids, body.round, body.length, body.level, lang, body.resume_text))
+    s = guard(c.start_interview, body.review_ids, body.round, body.length, body.level, lang, body.resume_text)
+    if visitor(request):
+        c.store.own(visitor(request), "session", s["id"])
+    return public_session(s)
 
 
 @router.get("/api/interviews")
-def sessions(c: App = Depends(core)):
-    return c.store.sessions()
+def sessions(request: Request, c: App = Depends(core)):
+    return c.store.sessions(only=c.store.owned(visitor(request), "session") if is_public() else None)
 
 
 @router.get("/api/interviews/{sid}")
-def session(sid: str, c: App = Depends(core)):
+def session(sid: str = Depends(my_session), c: App = Depends(core)):
     return public_session(_found(c.store.session(sid), "Interview"))
 
 
 @router.get("/api/interviews/{sid}/markdown", response_class=PlainTextResponse)
-def session_md(sid: str, c: App = Depends(core)):
+def session_md(sid: str = Depends(my_session), c: App = Depends(core)):
     return interview_markdown(_found(c.store.session(sid), "Interview"))
 
 
 @router.post("/api/interviews/{sid}/answer")
-def answer(sid: str, body: AnswerIn, c: App = Depends(core)):
+def answer(body: AnswerIn, sid: str = Depends(my_session), c: App = Depends(core)):
     return public_session(guard(c.answer, sid, body.qid, body.answer, body.seconds))
 
 
 @router.post("/api/interviews/{sid}/self-score")
-def self_score(sid: str, body: ScoreIn, c: App = Depends(core)):
+def self_score(body: ScoreIn, sid: str = Depends(my_session), c: App = Depends(core)):
     return public_session(guard(c.self_score, sid, body.qid, body.score))
 
 
 @router.post("/api/interviews/{sid}/skip")
-def skip(sid: str, body: QidIn, c: App = Depends(core)):
+def skip(body: QidIn, sid: str = Depends(my_session), c: App = Depends(core)):
     return public_session(guard(c.skip, sid, body.qid))
 
 
 @router.post("/api/interviews/{sid}/finish")
-def finish(sid: str, c: App = Depends(core)):
+def finish(sid: str = Depends(my_session), c: App = Depends(core)):
     return public_session(guard(c.finish, sid))
 
 
 @router.delete("/api/interviews/{sid}")
-def delete(sid: str, c: App = Depends(core)):
+def delete(sid: str = Depends(my_session), c: App = Depends(core)):
     c.store.delete_session(sid)
     return {"ok": True}
 
@@ -249,7 +275,7 @@ class RateLimit:
 
     async def __call__(self, request: Request, call_next):
         if request.method == "POST" and self.per_min > 0:
-            ip = request.headers.get("x-forwarded-for", "").split(",")[0].strip() or (request.client.host if request.client else "?")
+            ip = client_ip(request.headers, request.client.host if request.client else None)
             q, now = self.hits[ip], time.monotonic()
             while q and now - q[0] > 60:
                 q.popleft()
@@ -259,9 +285,35 @@ class RateLimit:
         return await call_next(request)
 
 
+EXAMPLE = Path(__file__).with_name("example.json")
+
+
+def add_example(store) -> None:
+    """A finished review to look at before trying your own. The free server forgets everything, so it is added at every start."""
+    if EXAMPLE.exists():
+        e = json.loads(EXAMPLE.read_text(encoding="utf-8"))
+        store.save_review(e["id"], e["repo"], e["score"], e["data"], e["digest"], e["stack"], e["created"])
+
+
+async def remember_visitor(request: Request, call_next):
+    """Give each browser an anonymous number, so people see their own work and nobody else's."""
+    if not is_public():
+        return await call_next(request)
+    request.state.visitor, new = visitor_of(request.cookies)
+    response = await call_next(request)
+    if new and request.url.path.startswith("/api/"):
+        response.set_cookie(COOKIE, request.state.visitor, max_age=YEAR, httponly=True, samesite="lax",
+                            secure=request.headers.get("x-forwarded-proto", request.url.scheme) == "https")
+    return response
+
+
 def create_app(app_state: App | None = None) -> FastAPI:
     api = FastAPI(title="RepoRound", version=__version__, docs_url="/api/docs")
     api.state.core = app_state or App()
+    api.state.ai_budget = ai_budget()
+    if is_public():
+        add_example(api.state.core.store)
+    api.middleware("http")(remember_visitor)
     api.middleware("http")(RateLimit(int(os.environ.get("REPOROUND_RATE_PER_MIN", "40"))))
     api.include_router(router)
     api.mount("/static", StaticFiles(directory=STATIC), name="static")

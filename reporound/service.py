@@ -14,6 +14,7 @@ from .config import Settings, settings
 from .digest import build as build_digest
 from .interview import Interviewer, RepoContext
 from .llm import AI
+from .public import Queue, is_public
 from .resume import check as resume_check
 from .review import Review, review
 from .scan import scan
@@ -71,6 +72,7 @@ class App:
         self.interviewer = Interviewer(self.ai)
         self.http_client = http_client  # injectable for tests
         self.jobs: dict[str, dict] = {}
+        self.queue = Queue()
         self.lock = threading.Lock()
 
     # ------------------------------------------------------------ reviews
@@ -101,12 +103,27 @@ class App:
         owner, name = github.parse_repo(ref)
         info = info or github.repo_info(owner, name, self.cfg.github_token, client=self.http_client)
         owner, name = info.owner or owner, info.name or name
+        if is_public():
+            if info.private:  # the token of the server can see it, the visitor must not
+                raise github.GitHubError(f"Repo {owner}/{name} not found. Check the spelling, and that it is public.")
+            known = self._still_right(info, use_ai)
+            if known:
+                return known
         tmp = Path(tempfile.mkdtemp(prefix="reporound-"))
         try:
-            path = github.download(owner, name, tmp / "code", self.cfg.github_token, self.cfg.max_repo_mb)
+            path = github.download(owner, name, tmp / "code", "" if is_public() else self.cfg.github_token, self.cfg.max_repo_mb)
             return self._finish_review(path, info, use_ai, language)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def _still_right(self, info: github.RepoInfo, use_ai: bool) -> dict | None:
+        """Somebody reviewed exactly this code before, with these rules: no need to do it again."""
+        old = self.store.latest_review(info.full_name)
+        if not old or not info.pushed_at or old["data"]["info"].get("pushed_at") != info.pushed_at:
+            return None
+        if old["data"].get("version") != __version__ or (use_ai and not old["data"].get("ai")):
+            return None
+        return {"id": old["id"], "repo": old["repo"], "score": old["score"], "data": old["data"]}
 
     def review_local(self, folder: str, use_ai: bool = True, language: str = "English") -> dict:
         p = Path(folder).expanduser().resolve()
@@ -142,17 +159,24 @@ class App:
                 "secrets": [r["repo"] for r in ok if any(f["id"] in ("secrets", "env-committed") for f in r["data"]["findings"])]}
 
     # ------------------------------------------------------------ background jobs (the web app polls these)
-    def start_job(self, kind: str, **kw) -> str:
+    def start_job(self, kind: str, visitor: str = "", **kw) -> str:
         jid = uuid.uuid4().hex[:10]
         job = {"id": jid, "kind": kind, "status": "running", "done": 0, "total": 1, "current": "", "results": [],
-               "error": "", "started": time.time()}
+               "error": "", "started": time.time(), "visitor": visitor}
         with self.lock:
             self.jobs[jid] = job
             if len(self.jobs) > 200:
                 for k in sorted(self.jobs, key=lambda k: self.jobs[k]["started"])[:50]:
                     self.jobs.pop(k, None)
-        threading.Thread(target=self._run_job, args=(job, kind, kw), daemon=True).start()
+        threading.Thread(target=self._wait_and_run, args=(job, kind, kw), daemon=True).start()
         return jid
+
+    def _wait_and_run(self, job: dict, kind: str, kw: dict) -> None:
+        if not is_public():
+            return self._run_job(job, kind, kw)
+        job["current"] = "a free place, other reviews are running"
+        with self.queue:
+            self._run_job(job, kind, kw)
 
     def _run_job(self, job: dict, kind: str, kw: dict) -> None:
         try:
@@ -198,7 +222,15 @@ class App:
                 "language": d["stats"].get("main_language", "")}
 
     def job(self, jid: str) -> dict | None:
-        return self.jobs.get(jid)
+        """What the page may know about a job. Its results belong to the visitor who started it."""
+        j = self.jobs.get(jid)
+        if not j:
+            return None
+        if j["visitor"]:
+            for r in j["results"]:
+                if r.get("id"):
+                    self.store.own(j["visitor"], "review", r["id"])
+        return {k: v for k, v in j.items() if k != "visitor"}
 
     # ------------------------------------------------------------ interviews
     def contexts(self, review_ids: list[str]) -> list[RepoContext]:
