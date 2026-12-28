@@ -181,6 +181,17 @@ The test has 24 claims. Twelve point at a real bug. The other twelve are the sam
 so the checker can only be right by reading the code. You get two numbers: how many real bugs it kept and how many false alarms
 it removed. It uses your own free key (about 6 calls) and saves every answer in `evals/results.json`.
 
+Result on 28 December 2026, three runs in a row, with free models (Gemini 3.8 Flash first, gpt-oss-120b on Groq as the backup):
+
+| Run | Claims checked | Real bugs kept | False alarms removed | Wrong claims shown, before | after |
+|---|---|---|---|---|---|
+| 1 | 24 of 24 | 12 of 12 | 12 of 12 | 50% | 0% |
+| 2 | 24 of 24 | 12 of 12 | 12 of 12 | 50% | 0% |
+| 3 | 24 of 24 | 12 of 12 | 12 of 12 | 50% | 0% |
+
+This is a small test with short pieces of code that I wrote myself, so it does not mean the review is always right. On a big real
+repo the check is harder. Every answer is in [`evals/results.json`](evals/results.json).
+
 ## Tests
 
 ```bash

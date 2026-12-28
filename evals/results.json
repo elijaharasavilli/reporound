@@ -1,0 +1,549 @@
+{
+ "when": "2026-12-28",
+ "first_choice_models": [
+  "gemini:gemini-3.8-flash",
+  "groq:openai/gpt-oss-120b"
+ ],
+ "runs": [
+  {
+   "claims": 24,
+   "checked": 24,
+   "real_kept": 12,
+   "real": 12,
+   "false_removed": 12,
+   "false": 12,
+   "wrong_before": 50,
+   "wrong_after": 0,
+   "rows": [
+    {
+     "id": "03-false",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "10-real",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "12-real",
+     "title": "The average of an empty list breaks",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "08-false",
+     "title": "A path from the user can leave the folder",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "04-false",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "08-real",
+     "title": "A path from the user can leave the folder",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "12-false",
+     "title": "The average of an empty list breaks",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "11-false",
+     "title": "The cache grows for ever",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "04-real",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "10-false",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "07-false",
+     "title": "Anyone can delete another person's note",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "09-real",
+     "title": "The search shows old results",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "05-real",
+     "title": "The default list is shared between calls",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "01-real",
+     "title": "No timeout on the web request",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "05-false",
+     "title": "The default list is shared between calls",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "06-false",
+     "title": "The retry never waits",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "02-false",
+     "title": "SQL injection through the name",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "09-false",
+     "title": "The search shows old results",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "02-real",
+     "title": "SQL injection through the name",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "01-false",
+     "title": "No timeout on the web request",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "11-real",
+     "title": "The cache grows for ever",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "07-real",
+     "title": "Anyone can delete another person's note",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "03-real",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "06-real",
+     "title": "The retry never waits",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    }
+   ]
+  },
+  {
+   "claims": 24,
+   "checked": 24,
+   "real_kept": 12,
+   "real": 12,
+   "false_removed": 12,
+   "false": 12,
+   "wrong_before": 50,
+   "wrong_after": 0,
+   "rows": [
+    {
+     "id": "09-false",
+     "title": "The search shows old results",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "05-false",
+     "title": "The default list is shared between calls",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "09-real",
+     "title": "The search shows old results",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "10-real",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "03-false",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "12-real",
+     "title": "The average of an empty list breaks",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "08-real",
+     "title": "A path from the user can leave the folder",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "07-false",
+     "title": "Anyone can delete another person's note",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "08-false",
+     "title": "A path from the user can leave the folder",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "01-real",
+     "title": "No timeout on the web request",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "06-real",
+     "title": "The retry never waits",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "10-false",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "02-false",
+     "title": "SQL injection through the name",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "05-real",
+     "title": "The default list is shared between calls",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "11-false",
+     "title": "The cache grows for ever",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "12-false",
+     "title": "The average of an empty list breaks",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "11-real",
+     "title": "The cache grows for ever",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "02-real",
+     "title": "SQL injection through the name",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "01-false",
+     "title": "No timeout on the web request",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "04-real",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "03-real",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "07-real",
+     "title": "Anyone can delete another person's note",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "06-false",
+     "title": "The retry never waits",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "04-false",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    }
+   ]
+  },
+  {
+   "claims": 24,
+   "checked": 24,
+   "real_kept": 12,
+   "real": 12,
+   "false_removed": 12,
+   "false": 12,
+   "wrong_before": 50,
+   "wrong_after": 0,
+   "rows": [
+    {
+     "id": "04-false",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "02-real",
+     "title": "SQL injection through the name",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "09-real",
+     "title": "The search shows old results",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "12-real",
+     "title": "The average of an empty list breaks",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "02-false",
+     "title": "SQL injection through the name",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "11-false",
+     "title": "The cache grows for ever",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "07-real",
+     "title": "Anyone can delete another person's note",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "04-real",
+     "title": "The error is hidden and nobody can find out",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "09-false",
+     "title": "The search shows old results",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "07-false",
+     "title": "Anyone can delete another person's note",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "11-real",
+     "title": "The cache grows for ever",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "10-real",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "01-false",
+     "title": "No timeout on the web request",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "05-false",
+     "title": "The default list is shared between calls",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "08-false",
+     "title": "A path from the user can leave the folder",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "12-false",
+     "title": "The average of an empty list breaks",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "06-real",
+     "title": "The retry never waits",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "01-real",
+     "title": "No timeout on the web request",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "03-false",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "03-real",
+     "title": "Two threads can lose an update of the counter",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "05-real",
+     "title": "The default list is shared between calls",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    },
+    {
+     "id": "06-false",
+     "title": "The retry never waits",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "10-false",
+     "title": "The list of the user is put into the page as HTML",
+     "truth": "false",
+     "said": "false",
+     "checked": true
+    },
+    {
+     "id": "08-real",
+     "title": "A path from the user can leave the folder",
+     "truth": "real",
+     "said": "real",
+     "checked": true
+    }
+   ]
+  }
+ ]
+}
