@@ -189,7 +189,9 @@ class App:
                 job["results"].append(self.brief(self.review_local(kw["path"], kw.get("use_ai", True), kw.get("language", "English"))))
             elif kind == "user":
                 repos = github.list_repos(kw["user"], self.cfg.github_token, kw.get("forks", False), client=self.http_client)
-                repos = [r for r in repos if not r.archived][: kw.get("limit", 12)]
+                active = [r for r in repos if not r.archived]
+                repos = active[: kw.get("limit", 12)]
+                job["left_out"] = [r.full_name for r in active[len(repos):]]
                 job["total"] = max(len(repos), 1)
                 if not repos:
                     raise github.GitHubError(f"{kw['user']} has no public repos (forks are skipped).")

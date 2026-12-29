@@ -78,8 +78,8 @@ def test_grade():
 
 # ---- GitHub helpers ------------------------------------------------------------
 @pytest.mark.parametrize("text,out", [
-    ("elijaharasavilli/chaosllm", ("elijaharasavilli", "chaosllm")),
-    ("https://github.com/elijaharasavilli/Ask-Indias-Data", ("elijaharasavilli", "Ask-Indias-Data")),
+    ("demo-student/weather-bot", ("demo-student", "weather-bot")),
+    ("https://github.com/demo-student/City-Data", ("demo-student", "City-Data")),
     ("github.com/a/b.git", ("a", "b")), ("https://github.com/a/b/tree/main/src", ("a", "b")), ("git@github.com:a/b.git", ("a", "b")),
 ])
 def test_parse_repo(text, out):
@@ -89,7 +89,7 @@ def test_parse_repo(text, out):
 def test_parse_errors():
     with pytest.raises(GitHubError):
         parse_repo("not a repo")
-    assert parse_user("https://github.com/elijaharasavilli") == "elijaharasavilli"
+    assert parse_user("https://github.com/demo-student") == "demo-student"
     with pytest.raises(GitHubError):
         parse_user("a/b/c d")
 

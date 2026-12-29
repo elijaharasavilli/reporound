@@ -17,6 +17,8 @@ from pathlib import Path
 
 import httpx
 
+from .public import is_public
+
 API = "https://api.github.com"
 _REF = re.compile(r"^(?:https?://|git@)?(?:www\.)?(?:github\.com[/:])?([A-Za-z0-9-]{1,39})/([A-Za-z0-9._-]{1,100}?)(?:\.git)?(?:/.*)?$")
 _USER = re.compile(r"^(?:https?://)?(?:www\.)?(?:github\.com/)?@?([A-Za-z0-9-]{1,39})/?$")
@@ -50,7 +52,7 @@ class RepoInfo:
 
     @property
     def url(self) -> str:
-        return f"https://github.com/{self.full_name}"
+        return "" if self.owner in ("local", "sample") else f"https://github.com/{self.full_name}"
 
 
 def parse_repo(text: str) -> tuple[str, str]:
@@ -80,6 +82,9 @@ def _check(r: httpx.Response, what: str) -> None:
     if r.status_code == 404:
         raise GitHubError(f"{what} not found. Check the spelling, and that it is public.")
     if r.status_code in (403, 429) and r.headers.get("x-ratelimit-remaining") == "0":
+        if is_public():
+            raise GitHubError("RepoRound asked GitHub too many questions this hour, together with other visitors. "
+                              "You did nothing wrong. Please try again in an hour. (For the owner: set GITHUB_TOKEN on the server.)")
         raise GitHubError("GitHub's free limit (60 requests an hour) is used up. Wait an hour, "
                           "or add a GITHUB_TOKEN to .env (see START-HERE.md).")
     if r.status_code >= 400:

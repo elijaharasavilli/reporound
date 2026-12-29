@@ -55,7 +55,7 @@ No spaces, no quotes. Save. Never send the keys to anyone or show them in a phot
 
 The browser opens http://127.0.0.1:8090. Top right should say **AI on (gemini + groq)**.
 
-1. Type `elijaharasavilli` and press **Review**.
+1. Type your GitHub username and press **Review**.
 2. Open a repo. On any problem press **Copy fix prompt** and paste it into Claude Code or Cursor.
 3. Fix one thing, push, then press **Review again after fixing**. You should see **Since the last review: X → Y**
    with what you fixed.
@@ -83,7 +83,7 @@ to see the score and fix list in its summary.
 
 ## 5. Optional: put the Action in your other repos
 
-In AutoReel, ChaosLLM, AID or CampusBot, add `.github/workflows/reporound.yml`:
+In any of your repos, add `.github/workflows/reporound.yml`:
 
 ```yaml
 name: Repo Review

@@ -107,7 +107,7 @@ async function home() {
         <input id="target" type="text" required placeholder="github.com/your-name" aria-label="GitHub username, repo link or folder">
         <button class="btn" id="go">Review it</button>
       </form>
-      <div class="examples">Try <button type="button" data-ex="elijaharasavilli">elijaharasavilli</button> (all repos) or <button type="button" data-ex="elijaharasavilli/chaosllm">elijaharasavilli/chaosllm</button>${STATUS.local_allowed ? ", or paste a folder path" : ""}${STATUS.public ? `<br><a href="#/review/example">See a finished review first</a>` : ""}</div>
+      <div class="examples">Try <button type="button" data-ex="octocat">octocat</button> (all repos) or <button type="button" data-ex="pallets/click">pallets/click</button> (one repo)${STATUS.local_allowed ? ", or paste a folder path" : ""}${STATUS.public ? `<br><a href="#/review/example">See a finished review first</a>` : ""}</div>
       <div class="ask-opts">
         <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI reviewer ${STATUS.ai ? "(checked against your code)" : STATUS.public ? "(off on this server)" : "(add a free Gemini key to turn on)"}</label>
         <label class="check">Feedback in <select id="lang" aria-label="Feedback language">${langs}</select></label>
@@ -197,7 +197,7 @@ function changesHTML(c) {
 async function reviewPage(id) {
   const [r, prompts, changes, all] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
     api(`/api/reviews/${id}/compare`).catch(() => null), api("/api/reviews").catch(() => [])]);
-  const d = r.data, ai = d.ai || {}, local = d.repo.startsWith("local/");
+  const d = r.data, ai = d.ai || {}, sample = d.repo.startsWith("sample/"), local = sample || d.repo.startsWith("local/");
   const manual = new Set(prompts?.manual || []);
   const promptBtn = (kind, i) => prompts ? `<button type="button" class="btn ghost small copy-prompt" data-kind="${kind}" data-i="${i}">${kind === "findings" && manual.has(i) ? "Copy steps (GitHub setting)" : "Copy fix prompt"}</button>` : "";
   const cats = Object.entries(d.categories).map(([k, c]) => {
@@ -222,7 +222,7 @@ async function reviewPage(id) {
     <article class="marked" aria-label="Review of ${esc(d.repo)}">
       <p class="paper-meta">Review · ${esc(d.repo)} · ${esc(when)}${d.version ? ` · RepoRound ${esc(d.version)}` : ""}</p>
       <h1 class="paper-title">${esc(d.repo.split("/").pop())}</h1>
-      <div class="paper-links">${local ? `<span class="muted">Folder on this computer</span>` : `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open on GitHub</a>`}<span class="muted">${d.stats.lines_of_code.toLocaleString()} lines · ${d.stats.tests} tests</span></div>
+      <div class="paper-links">${local ? `<span class="muted">${sample ? "An invented sample project" : "Folder on this computer"}</span>` : `<a href="${esc(d.url)}" target="_blank" rel="noopener">Open on GitHub</a>`}<span class="muted">${d.stats.lines_of_code.toLocaleString()} lines · ${d.stats.tests} tests</span></div>
       ${stamp("Score", d.score, `Grade ${d.grade}`, `g-${d.grade}`)}
       <p class="pen-note">${esc(note)}</p>
       ${ai.verdict ? `<p class="verdict">${esc(ai.verdict)}${ai.best_part ? `<span class="best">Best part: ${esc(ai.best_part)}</span>` : ""}</p>` : ""}
@@ -283,6 +283,7 @@ async function profile(jobId) {
     ${pf.secrets?.length ? `<div class="alert"><strong>Possible leaked keys in ${pf.secrets.map((x) => esc(x.split("/").pop())).join(", ")}.</strong> Open the review, revoke those keys today, and remove them from git history.</div>` : ""}
     ${pf.fix_first?.length ? `<div class="group-title"><h3>Fix first, across all repos</h3></div><ul class="qlist">${pf.fix_first.map((f) => `<li><strong>${esc(f.repo.split("/").pop())}:</strong> ${esc(f.title)}</li>`).join("")}</ul>` : ""}
     <div class="group-title"><h3>Repos</h3><span class="muted small">Tick up to 3 to be interviewed on together</span></div>
+    ${j.left_out?.length ? `<p class="muted small">Showing the ${j.results.length} repos you pushed to last, of ${j.results.length + j.left_out.length}. Not shown: ${j.left_out.map((x) => esc(x.split("/").pop())).join(", ")}. ${STATUS.public ? "Review one of them alone with its name, or run RepoRound on your computer to see more at once." : "Review one of them alone with its name."}</p>` : ""}
     <ul class="rows">${ok.map((r) => `<li class="pickrow"><input type="checkbox" class="pick" value="${r.id}" aria-label="Pick ${esc(r.repo)}">
       <div class="score-chip" style="color:${tone(r.score)}">${r.score}<small>${r.grade}</small></div>
       <div><a class="name" href="#/review/${r.id}">${esc(r.repo.split("/").pop())}</a><div class="sub">${esc(r.description || r.stack.join(", ") || r.language)}</div></div>

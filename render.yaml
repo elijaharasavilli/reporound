@@ -14,6 +14,8 @@ services:
         sync: false
       - key: REPOROUND_RATE_PER_MIN
         value: "20"
+      - key: REPOROUND_PROFILE_LIMIT  # repos in one profile review
+        value: "15"
       - key: REPOROUND_AI_PER_VISITOR  # AI reviews and interviews a day for one visitor
         value: "5"
       - key: REPOROUND_AI_PER_DAY  # and for all visitors together

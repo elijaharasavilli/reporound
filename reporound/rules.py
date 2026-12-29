@@ -39,6 +39,7 @@ RUFF_SEVERITY = {  # code prefix → (category, severity, cost per rule, plain-E
     "F": ("Code quality", "low", 1, "Pyflakes warning"),
     "E9": ("Code quality", "high", 6, "Syntax error: this file cannot run"),
     "B006": ("Code quality", "medium", 3, "Mutable default argument (a shared list/dict between calls)"),
+    "B007": ("Code quality", "low", 1, "Loop variable that is never used"),
     "B904": ("Code quality", "low", 1, "Exception re-raised without `from` (the original cause is lost)"),
     "B": ("Code quality", "medium", 2, "Likely bug pattern (flake8-bugbear)"),
     "C901": ("Code quality", "medium", 2, "Function is too complex (many branches)"),
@@ -52,7 +53,7 @@ JS_RULES = [  # (id, category, severity, cost, title, regex, only_ts)
     ("js-var", "Code quality", "low", 1, "`var` instead of let/const", r"(^|[;{\s])var\s+[A-Za-z_$]", False),
 ]
 README_SECTIONS = {
-    "install": r"(?im)^#+.*\b(install|setup|set up|getting started|quick ?start|run( it)?( locally)?|how to run)\b",
+    "install": r"(?im)^#+.*\b(install|setup|set up|getting started|quick ?start|run( it)?( locally)?|how to run|try it)\b",
     "usage": r"(?im)^#+.*\b(usage|how (it|to) (works|use)|examples?|demo)\b",
     "features": r"(?im)^#+.*\b(features?|what it does|highlights)\b",
     "tech": r"(?im)^#+.*\b(tech|stack|built with|architecture|how it works)\b",
@@ -76,6 +77,7 @@ RUFF_FIX = {
     "F841": "Delete the unused variable, or use it.",
     "E999": "Fix the syntax error; the file cannot be imported.",
     "B006": "Use None as the default and create the list/dict inside the function.",
+    "B007": "Rename it to `_` (or `_name`), so readers see it is not needed. Check that you didn't mean to use it.",
     "B904": "Write `raise NewError(...) from e` inside except blocks.",
     "C901": "Split the function: move each branch into its own small function.",
     "S": "Read the rule at https://docs.astral.sh/ruff/rules/ and fix each place.",

@@ -11,7 +11,7 @@ function heroArt() {
   return `<div class="hero-art" aria-label="Example: a page of code marked up by RepoRound">
     <div class="sheet-back" aria-hidden="true"></div>
     <div class="sheet-front">
-      <div class="sheet-head"><span>bunny-worker / src / index.ts</span><span>Reviewer: RepoRound</span></div>
+      <div class="sheet-head"><span>login-worker / src / index.ts</span><span>Reviewer: RepoRound</span></div>
       ${L(24, `<span class="kw">let</span> keyCache = <span class="kw">null</span>;`)}
       ${L(25, `<span class="kw">async function</span> googleKeys() {`)}
       ${L(26, `  <span class="kw">if</span> (keyCache) <span class="kw">return</span> keyCache.keys;`)}
@@ -63,7 +63,7 @@ function storySections() {
       <p class="lede">Six rounds, from a project deep dive to a client call. Answer by voice or text. Vague answers get a follow up. Every answer gets a score out of 10 and a model answer, in English or seven Indian languages.</p></div>
     <div class="fan reveal" aria-label="Example interview question and score">
       <div class="qcard back" aria-hidden="true"><p class="k">Q1 · Project deep dive</p><p>Why does googleKeys() cache the keys, and for how long?</p></div>
-      <div class="qcard front"><p class="k">Q2 · Scale it 10x</p><p>Two tabs send Bunny a message at the same moment. How many get through?</p>
+      <div class="qcard front"><p class="k">Q2 · Scale it 10x</p><p>Two tabs send the bot a message at the same moment. How many get through?</p>
         <div class="microw"><span class="micdot">${MIC}</span>Tap to answer by voice</div></div>
       <div class="answer-card"><div style="display:flex;justify-content:space-between;align-items:baseline"><span class="kicker" style="color:var(--faint)">Your answer</span><span class="sc">7<small>/10</small></span></div>
         <p class="hand" style="font-size:1.45rem;margin:.4rem 0 0">Good: you named the KV read and write. Missing: they are not atomic.</p></div>
@@ -75,11 +75,11 @@ function storySections() {
       <span class="pipline">pip install -e ".[mcp]"</span></div>
     <div class="terminal reveal" aria-label="Example: Claude fixing a repo with RepoRound">
       <div class="dots" aria-hidden="true"><i></i><i></i><i></i></div>
-      <p class="you">&gt; Make pathfinder-students score 100 on RepoRound.</p>
-      <p style="margin-top:1rem"><span class="tool">reporound.review_repo</span>  pathfinder-students</p>
+      <p class="you">&gt; Make weather-bot score 100 on RepoRound.</p>
+      <p style="margin-top:1rem"><span class="tool">reporound.review_repo</span>  weather-bot</p>
       <p style="padding-left:1.2rem">65 / C  ·  9 fixes, 1 marked high</p>
-      <p class="dim" style="margin-top:.8rem">Deleting 43 unused UI files · adding LICENSE · fixing the key cache…</p>
-      <p style="margin-top:.8rem"><span class="tool">reporound.review_repo</span>  pathfinder-students</p>
+      <p class="dim" style="margin-top:.8rem">Splitting one long function · adding LICENSE · adding a timeout…</p>
+      <p style="margin-top:.8rem"><span class="tool">reporound.review_repo</span>  weather-bot</p>
       <p style="padding-left:1.2rem;display:flex;align-items:center"><span class="big">100</span>Grade A · 0 to fix · +35</p>
     </div>
   </section>
@@ -87,7 +87,7 @@ function storySections() {
     <h2>Hand in your repo.</h2>
     <p>Get the red pen, the score and the interview in about a minute.</p>
     <a class="btn" href="#top" id="to-top">Review my repo</a>
-    <div class="foot"><span>RepoRound ${esc(STATUS.version || "")} · made by Elijah Arasavilli</span>
+    <div class="foot"><span>RepoRound ${esc(STATUS.version || "")}</span>
       <span><a href="https://github.com/elijaharasavilli/reporound" target="_blank" rel="noopener">GitHub</a><a href="https://github.com/elijaharasavilli/reporound#use-it-inside-claude-mcp" target="_blank" rel="noopener">MCP setup</a></span></div>
   </section>`;
 }
@@ -123,7 +123,7 @@ async function shareCard(d) {
   do { g.font = `600 ${size}px Fraunces, Georgia, serif`; size -= 4; } while (g.measureText(name).width > 620 && size > 40);
   g.fillText(name, 110, 175);
   g.font = "500 22px Inter, sans-serif"; g.fillStyle = "#4A463E";
-  g.fillText(d.repo.startsWith("local/") ? "" : d.repo, 112, 215);
+  g.fillText(/^(local|sample)\//.test(d.repo) ? "" : d.repo, 112, 215);
   const cats = Object.entries(d.categories).filter(([, v]) => !v.skipped);
   cats.forEach(([k, v], i) => {
     const cx = 112 + (i % 3) * 210, cy = 300 + Math.floor(i / 3) * 95;

@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-76%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-89%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="A review on marked paper: the score stamp, red pen circles on weak categories, and numbered fixes with the points each one is worth" width="100%" />
@@ -83,9 +83,9 @@ reporound                                           # opens http://127.0.0.1:809
 From the terminal:
 
 ```bash
-reporound review elijaharasavilli/chaosllm          # one repo
+reporound review pallets/click                    # one repo
 reporound review C:\Projects\my-app                 # a folder on your computer, before you push
-reporound profile elijaharasavilli                  # every public repo + portfolio score
+reporound profile octocat                         # every public repo + portfolio score
 reporound review . --md > FIXES.md                  # fix list as a Markdown checklist
 reporound review . --no-ai --fail-under 85          # CI gate: fail the build below 85
 reporound review . --prompts > FIX-PROMPTS.md       # one fix prompt per problem, for your coding agent
@@ -198,7 +198,7 @@ repo the check is harder. Every answer is in [`evals/results.json`](evals/result
 pip install -e ".[dev]" && pytest -q
 ```
 
-76 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+89 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
 size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
 the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
 end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, the MCP server (every tool, the fix loop and a full interview), the Action file

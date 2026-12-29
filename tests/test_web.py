@@ -63,8 +63,8 @@ def test_errors_are_readable(client):
 
 
 def test_resume_text_upload(client):
-    text = b"Elijah Arasavilli. Skills: Python, FastAPI, React, Docker. Built AID with 94 tests and a live demo."
-    assert client.post("/api/resume", files={"file": ("cv.txt", text)}).json()["text"].startswith("Elijah")
+    text = b"Demo Student. Skills: Python, FastAPI, React, Docker. Built a weather bot with 94 tests and a live demo."
+    assert client.post("/api/resume", files={"file": ("cv.txt", text)}).json()["text"].startswith("Demo")
 
 
 def test_public_mode_blocks_local_folders(app_noai, monkeypatch, good_repo):

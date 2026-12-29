@@ -117,7 +117,7 @@ def test_a_finished_review_is_ready_for_every_visitor(online):
     api, _ = online
     c = TestClient(api)
     r = c.get("/api/reviews/example").json()
-    assert r["repo"] == "elijaharasavilli/chaosllm" and r["score"] == r["data"]["score"] and r["data"]["findings"]
+    assert r["repo"] == "sample/weather-bot" and r["score"] == r["data"]["score"] and r["data"]["findings"]
     assert c.get("/api/reviews/example/markdown").status_code == 200
     assert c.get("/api/reviews").json() == []  # it is not in anybody's own list
     s = c.post("/api/interviews", json={"review_ids": ["example"], "length": "quick"})

@@ -6,8 +6,6 @@ The result is a score out of 100 in 6 categories, the strengths, and a fix list 
 """
 from __future__ import annotations
 
-import ast
-import hashlib
 import json
 import re
 import subprocess  # nosec B404 - only runs ruff with fixed arguments
@@ -16,6 +14,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
 from .github import RepoInfo
+from .patterns import accepted, count_tests, duplicates, js_checks, python_shapes
 from .rules import JS_FIX, JS_RULES, README_SECTIONS, RUFF_FIX, RUFF_SEVERITY, SECRET_RULES
 from .scan import RepoScan
 
@@ -102,6 +101,22 @@ NOT_A_SECRET_NAME = re.compile(r'(?i)(url|uri|endpoint|path|dir|file|type|header
 SKIP_IN_TESTS = ("S101", "S105", "S106", "S311", "S108", "B011", "S104", "S608", "S602", "S307")
 
 
+# Folders whose Python only makes sample data, pictures or measurements: random numbers and pretend passwords belong there.
+SAMPLE_DIR = re.compile(r"(^|/)(evals?|benchmarks?|scripts?|tools|docs|examples?|demo|samples?)/|(^|/)(demo|sample|seed)[^/]*\.py$")
+SEEDED = re.compile(r"\brandom\.Random\(\s*[^)\s]")  # a seed on purpose: the same numbers every time, never a secret
+DEMO_VALUE = re.compile(r"(?i)demo|example|sample|dummy|fake|changeme|placeholder|practice")
+
+
+def _is_false_alarm(code: str, rel: str, line: str, message: str) -> bool:
+    """Security rules that are right in general but wrong for this line."""
+    if code == "S311":
+        return bool(SAMPLE_DIR.search(rel) or SEEDED.search(line))
+    if code in ("S105", "S106", "S107"):  # real keys in these places are still found by find_secrets
+        return bool(NOT_A_SECRET_NAME.search(message) or SAMPLE_DIR.search(rel)
+                    or any(DEMO_VALUE.search(v) for v in re.findall(r"""["']([^"']+)["']""", line)))
+    return False
+
+
 def _ruff_rule(code: str) -> tuple[str, str, float, str]:
     for k in sorted(RUFF_SEVERITY, key=len, reverse=True):
         if code.startswith(k):
@@ -128,114 +143,17 @@ def run_ruff(s: RepoScan) -> list[dict]:
         is_test = bool(re.search(r"(^|/)tests?/|test_|_test\.py|conftest\.py", rel))
         if is_test and code.startswith(SKIP_IN_TESTS):
             continue
-        if code in ("S105", "S106", "S107") and NOT_A_SECRET_NAME.search(it.get("message", "")):
+        row = (it.get("location") or {}).get("row", 0)
+        source = s.text(rel).splitlines()[row - 1:row] if code.startswith("S") else []
+        if source and _is_false_alarm(code, rel, source[0], it.get("message", "")):
             continue  # TOKEN_URL = "https://..." is a web address, not a password
-        out.append({"code": code, "path": rel, "line": (it.get("location") or {}).get("row", 0), "message": it.get("message", "")})
+        out.append({"code": code, "path": rel, "line": row, "message": it.get("message", "")})
     return out
 
 
-def python_shapes(s: RepoScan) -> dict:
-    """Long functions, functions with many parameters, bare excepts (from the syntax tree)."""
-    long_funcs, many_args, bare = [], [], []
-    for f in s.source_files:
-        if f.lang != "Python":
-            continue
-        try:
-            tree = ast.parse(s.text(f.path))
-        except (SyntaxError, ValueError):
-            continue
-        for node in ast.walk(tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-                n = (node.end_lineno or node.lineno) - node.lineno + 1
-                # Don't count functions defined inside (route handlers in an app factory are judged on their own).
-                n -= sum((d.end_lineno or d.lineno) - d.lineno + 1 for d in node.body
-                         if isinstance(d, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)))
-                if n > 60:
-                    long_funcs.append((f"{f.path}:{node.lineno}", node.name, n))
-                nargs = len([a for a in node.args.args + node.args.kwonlyargs if a.arg not in ("self", "cls")])
-                if nargs > 8:
-                    many_args.append((f"{f.path}:{node.lineno}", node.name, nargs))
-            elif isinstance(node, ast.ExceptHandler) and node.type is None:
-                bare.append(f"{f.path}:{node.lineno}")
-    long_funcs.sort(key=lambda x: -x[2])
-    return {"long_funcs": long_funcs, "many_args": many_args, "bare_except": bare}
-
-
-# ------------------------------------------------------------------ other languages
 CORS_ANY = re.compile(r"allow_origins\s*=\s*\[\s*['\"]\*['\"]|Access-Control-Allow-Origin['\"]?\s*[,:]\s*['\"]\*|\bcors\(\s*\)|origin:\s*['\"]\*['\"]")
 DEBUG_ON = re.compile(r"\.run\([^)]*debug\s*=\s*True|^\s*DEBUG\s*=\s*True", re.M)
 TODO = re.compile(r"\b(TODO|FIXME|HACK|XXX)\b")
-
-
-def js_checks(s: RepoScan) -> dict[str, list[str]]:
-    hits: dict[str, list[str]] = {r[0]: [] for r in JS_RULES}
-    for f in s.source_files:
-        if f.lang not in ("JavaScript", "TypeScript", "Vue", "Svelte") or re.search(r"\.min\.js$|(^|/)(public|static)/", f.path):
-            continue
-        for i, line in enumerate(s.text(f.path).splitlines(), 1):
-            if line.lstrip().startswith(("//", "*")):
-                continue
-            for rid, _c, _s, _cost, _t, rx, only_ts in JS_RULES:
-                if only_ts and f.lang != "TypeScript":
-                    continue
-                if re.search(rx, line):
-                    hits[rid].append(f"{f.path}:{i}")
-    return hits
-
-
-def _comparable_lines(text: str) -> list[tuple[int, str]]:
-    """(line number, line) for the lines worth comparing: no comments, braces or imports.
-
-    A long import list written one name per line ("from .x import (" ... ")", or "import {" ... "} from") is
-    skipped too: two files that import the same names are not copy-paste code."""
-    out: list[tuple[int, str]] = []
-    closing = ""
-    for i, raw in enumerate(text.splitlines(), 1):
-        ln = raw.strip()
-        if closing:
-            if closing in ln:
-                closing = ""
-            continue
-        if ln.startswith(("import ", "from ")) and ln.endswith(("(", "{")):
-            closing = ")" if ln.endswith("(") else "}"
-            continue
-        if len(ln) > 3 and not ln.startswith(("#", "//", "import ", "from ", "*", "}", ")")):
-            out.append((i, ln))
-    return out
-
-
-def duplicates(s: RepoScan, window: int = 8) -> list[tuple[str, str]]:
-    """Blocks of 8+ identical lines appearing in two places (copy-paste code)."""
-    seen: dict[str, str] = {}
-    dups: list[tuple[str, str]] = []
-    reported: set[tuple[str, str]] = set()
-    for f in s.source_files:
-        lines = _comparable_lines(s.text(f.path))
-        for k in range(len(lines) - window + 1):
-            chunk = "\n".join(ln for _, ln in lines[k:k + window])
-            h = hashlib.sha1(chunk.encode(), usedforsecurity=False).hexdigest()
-            here = f"{f.path}:{lines[k][0]}"
-            if h in seen:
-                pair = (seen[h].split(":")[0], f.path)
-                if pair not in reported:
-                    reported.add(pair)
-                    dups.append((seen[h], here))
-            else:
-                seen[h] = here
-    return dups
-
-
-def count_tests(s: RepoScan) -> int:
-    n = 0
-    for f in s.test_files:
-        t = s.text(f.path)
-        n += len(re.findall(r"^\s*(?:async\s+)?def\s+test_\w*", t, re.M))
-        n += len(re.findall(r"\b(?:it|test)\s*\(\s*['\"`]", t))
-        n += len(re.findall(r"@Test\b", t))
-        n += len(re.findall(r"^func\s+Test\w+\(", t, re.M))
-    return n
-
-
 TEST_CMD = re.compile(r"pytest|unittest|npm (?:run )?test|yarn (?:run )?test|pnpm (?:run )?test|bun (?:run )?test|deno test|vitest|jest|go test|mvn |gradle|flutter test|cargo test|tox|nox|node --test|npm run check")
 
 
@@ -319,6 +237,9 @@ def _security(c: _Ctx) -> None:
     c.ruff = run_ruff(s)
     _lint_findings(c)
     _pattern_findings(c)
+    reasons = accepted(s)
+    if reasons:
+        good.append(f"{len(reasons)} warning(s) checked by the author, with the reason written in the code")
     if not any(f.category == "Security" for f in F):
         good.append("No leaked keys or dangerous code patterns found")
 
@@ -465,6 +386,21 @@ def _docs(c: _Ctx) -> None:
     c.rd = rd
 
 
+PACKAGE_IMPORT = re.compile(r"""(?:\bfrom|\bimport|\brequire\()\s*["'](?!\.|/|https?:|node:)([^"']+)["']""")
+IMPORT_MAP = re.compile(r"""<script[^>]+importmap[^>]*>(.*?)</script>""", re.S)
+
+
+def is_plain_website(c: _Ctx) -> bool:
+    """HTML, CSS and JavaScript that a browser runs as it is: no package is imported, so there is nothing to install."""
+    s = c.s
+    pages = s.find(r"^(docs/|public/)?index\.html$")
+    if not pages or c.is_python or not c.is_js:
+        return False
+    mapped = " ".join(m for p in pages for m in IMPORT_MAP.findall(s.text(p)))  # "three" -> a file in this repo
+    names = {n for f in s.code_files if f.lang in ("JavaScript", "TypeScript") for n in PACKAGE_IMPORT.findall(s.text(f.path))}
+    return all(f'"{n}"' in mapped for n in names)
+
+
 def _hygiene(c: _Ctx) -> None:
     """.gitignore, LICENSE, dependency files, .env.example, committed junk."""
     s, info, code, add = c.s, c.info, c.code, c.add
@@ -476,7 +412,7 @@ def _hygiene(c: _Ctx) -> None:
         add("no-license", "Project hygiene", "low", "No LICENSE", "Without a licence, nobody may legally reuse your code.",
             "Add an MIT licence: GitHub → Add file → Create new file → name it LICENSE → Choose a license template.", 2)
     deps = s.find(r"(^|/)(requirements[^/]*\.txt|pyproject\.toml|setup\.py|Pipfile|package\.json|pom\.xml|build\.gradle(\.kts)?|go\.mod|Cargo\.toml|pubspec\.yaml)$")
-    if code and not deps:
+    if code and not deps and not is_plain_website(c):
         add("no-deps", "Project hygiene", "medium", "No dependency file (requirements.txt / package.json)",
             "Nobody can install the libraries your code needs.", "pip freeze > requirements.txt (or keep package.json in the repo).", 3)
     reqs = [p for p in deps if p.endswith(".txt")]

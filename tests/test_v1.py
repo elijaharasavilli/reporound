@@ -28,8 +28,8 @@ def test_fix_prompt_names_the_place_and_the_check(app_noai, bad_repo):
 
 def test_github_repo_prompt_uses_the_repo_name():
     f = {"id": "no-tests", "category": "Testing & CI", "severity": "high", "title": "No tests", "detail": "d", "fix": "x", "where": []}
-    text = finding_prompt("elijaharasavilli/autoreel-ai", f)
-    assert "reporound review elijaharasavilli/autoreel-ai --no-ai" in text and "Do not print" not in text
+    text = finding_prompt("demo-student/video-tool", f)
+    assert "reporound review demo-student/video-tool --no-ai" in text and "Do not print" not in text
 
 
 def test_compare_after_fixing(app_noai, bad_repo):

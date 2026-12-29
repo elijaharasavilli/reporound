@@ -99,7 +99,7 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--fail-under", type=int, default=0, help="exit with code 1 if the score is lower (CI gate)")
     pr = sub.add_parser("profile", help="review all public repos of a GitHub user")
     pr.add_argument("user")
-    pr.add_argument("--limit", type=int, default=12)
+    pr.add_argument("--limit", type=int, default=30)
     pr.add_argument("--no-ai", action="store_true")
     return p
 

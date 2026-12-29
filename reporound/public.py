@@ -29,6 +29,11 @@ def _env(name: str, default: int) -> int:
         return default
 
 
+def profile_limit() -> int:
+    """How many repos of one person the online version reviews in one go (they are read one after the other)."""
+    return max(1, _env("REPOROUND_PROFILE_LIMIT", 15))
+
+
 def _ip(text: str | None) -> str:
     try:
         return str(ipaddress.ip_address((text or "").strip()))

@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 from . import __version__
 from .github import GitHubError, parse_repo, parse_user
-from .public import COOKIE, YEAR, ai_budget, client_ip, is_public, visitor_of
+from .public import COOKIE, YEAR, ai_budget, client_ip, is_public, profile_limit, visitor_of
 from .interview import KIND_LABEL, ROUNDS
 from .compare import compare_markdown
 from .prompts import prompts_markdown, review_prompts
@@ -31,7 +31,7 @@ class ReviewIn(BaseModel):
     mode: str = "auto"  # auto | repo | user | local
     use_ai: bool = True
     language: str = "English"
-    limit: int = Field(12, ge=1, le=30)
+    limit: int = Field(30, ge=1, le=50)
 
 
 class StartIn(BaseModel):
@@ -139,7 +139,7 @@ def start_review(body: ReviewIn, request: Request, c: App = Depends(core)):
         guard(parse_repo, t)
         return {"job": c.start_job("repo", ref=t, **common), "mode": mode, "note": note}
     guard(parse_user, t)
-    limits = {"limit": min(body.limit, 6), "ai_limit": 1} if is_public() else {"limit": body.limit}
+    limits = {"limit": min(body.limit, profile_limit()), "ai_limit": 1} if is_public() else {"limit": body.limit}
     return {"job": c.start_job("user", user=t, **limits, **common), "mode": "user", "note": note}
 
 

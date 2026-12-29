@@ -1,5 +1,18 @@
 # Changelog
 
+## 1.3.0 (29 Dec 2026)
+
+- **Fewer false alarms.** A library copied into the repo as one file (three.js, jsQR) no longer counts as your code.
+  Random numbers with a fixed seed or in sample data, and demo passwords, are no longer security problems. A plain
+  website that imports no package is not asked for a dependency file. A loop variable that is never used is a small note.
+- **Your own reasons count.** `// reporound: ok, <reason>` next to a JavaScript warning you checked removes it from the fix
+  list. The review shows how many there are, so nothing is hidden. For Python, ruff's `# noqa: RULE` already worked.
+- When the AI says that something is "never used", RepoRound first looks for it in the file, and removes the claim if it is used.
+- **More repos at once.** A profile review reads up to 30 repos on your computer (12 before) and 15 online (6 before,
+  `REPOROUND_PROFILE_LIMIT`). It also names the repos it left out.
+- When GitHub's hourly limit is reached online, the message says what to do as a visitor.
+- The examples on the first page and the finished review use neutral repos and an invented project, weather-bot.
+
 ## 1.2.0 (24 Dec 2026)
 
 - **Safe to put online.** With `REPOROUND_PUBLIC=1` every visitor sees only their own list, and an interview (your answers,
