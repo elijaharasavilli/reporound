@@ -18,7 +18,7 @@ def online(app_ai, monkeypatch, good_repo):
         state["downloads"] += 1
         state["tokens"].append(token)
         return good_repo
-    monkeypatch.setattr(github, "download", download)
+    monkeypatch.setattr("reporound.service.download", download)
     app_ai.cfg.github_token = "server-token"
     return create_app(app_ai), state
 

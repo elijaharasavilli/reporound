@@ -13,7 +13,7 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from . import __version__
-from .github import GitHubError, parse_repo, parse_user
+from .github import TOKEN, GitHubError, parse_repo, parse_user
 from .public import COOKIE, YEAR, ai_budget, client_ip, is_public, profile_limit, visitor_of
 from .interview import KIND_LABEL, ROUNDS
 from .compare import compare_markdown
@@ -120,7 +120,7 @@ def _found(item, what: str):
 @router.get("/api/status")
 def status(c: App = Depends(core)):
     return {"version": __version__, "ai": c.ai.enabled, "providers": [p.name for p in c.cfg.providers],
-            "github_token": bool(c.cfg.github_token), "local_allowed": not is_public(), "public": is_public(), "languages": LANGUAGES,
+            "github_token": bool(c.cfg.github_token), "token_refused": TOKEN["refused"], "local_allowed": not is_public(), "public": is_public(), "languages": LANGUAGES,
             "rounds": {k: v[0] for k, v in ROUNDS.items()}}
 
 
@@ -307,6 +307,15 @@ async def remember_visitor(request: Request, call_next):
     return response
 
 
+class FreshFiles(StaticFiles):
+    """Browsers may keep these files, but must ask if there is a newer one, so nobody sees an old page after an update."""
+
+    def file_response(self, *args, **kwargs):
+        response = super().file_response(*args, **kwargs)
+        response.headers["Cache-Control"] = "no-cache"
+        return response
+
+
 def create_app(app_state: App | None = None) -> FastAPI:
     api = FastAPI(title="RepoRound", version=__version__, docs_url="/api/docs")
     api.state.core = app_state or App()
@@ -316,5 +325,5 @@ def create_app(app_state: App | None = None) -> FastAPI:
     api.middleware("http")(remember_visitor)
     api.middleware("http")(RateLimit(int(os.environ.get("REPOROUND_RATE_PER_MIN", "40"))))
     api.include_router(router)
-    api.mount("/static", StaticFiles(directory=STATIC), name="static")
+    api.mount("/static", FreshFiles(directory=STATIC), name="static")
     return api

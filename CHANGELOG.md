@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.3.1 (29 Dec 2026)
+
+- **A wrong or expired GITHUB_TOKEN no longer stops a review.** RepoRound asks again without it and the first page tells you.
+  Before, it only said "GitHub said 401".
+- **Big repos can be reviewed.** Pictures, videos, data, models and committed node_modules folders are left out of the download,
+  only their names are kept. Before, a repo over 60 MB (30 MB online) was refused. If the code and text alone are over the
+  limit, the most important files are read first and the review says how many were not.
+- The repo named like its owner is a profile page, not a project. A profile review leaves it out, and alone only its README is checked.
+- Browsers now ask for newer files after an update, so nobody sees an old page.
+
 ## 1.3.0 (29 Dec 2026)
 
 - **Fewer false alarms.** A library copied into the repo as one file (three.js, jsQR) no longer counts as your code.

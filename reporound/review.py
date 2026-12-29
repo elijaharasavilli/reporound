@@ -488,6 +488,21 @@ def _showcase(F: list[Finding], cats: dict[str, dict]) -> None:
     cats["Recruiter appeal"]["issues"] += 1
 
 
+PROFILE_CHECKS = ("secrets", "env-committed", "no-readme", "no-visuals", "local-paths")
+
+
+def _profile_page(c: _Ctx, cats: dict[str, dict]) -> None:
+    """The README on top of a GitHub profile: only what a visitor of the profile sees is checked."""
+    c.F[:] = [f for f in c.F if f.id in PROFILE_CHECKS]
+    c.good.insert(0, "This is the profile page, not a project, so only its README is checked")
+    for name, cat in cats.items():
+        if name in ("Security", "Documentation"):
+            lost = sum(f.cost for f in c.F if f.category == name)
+            cat.update(score=round(max(0.0, cat["max"] - lost), 1), issues=sum(f.category == name for f in c.F))
+        else:
+            cat.update(score=0, issues=0, skipped=True)
+
+
 def review(s: RepoScan, info: RepoInfo, now: datetime | None = None) -> Review:
     """Run every check, then score each category: it starts full and loses each finding's cost."""
     c = _Ctx(s, info, now or datetime.now(timezone.utc))
@@ -500,12 +515,17 @@ def review(s: RepoScan, info: RepoInfo, now: datetime | None = None) -> Review:
         lost = sum(f.cost for f in F if f.category == name)
         cats[name] = {"score": round(max(0.0, weight - lost), 1), "max": weight, "about": about,
                       "issues": sum(1 for f in F if f.category == name)}
-    if not code:
+    profile = info.is_profile_page and not code
+    if profile:
+        _profile_page(c, cats)
+    elif not code:
         _showcase(F, cats)
     counted = [c for c in cats.values() if not c.get("skipped")]
     total = round(100 * sum(c["score"] for c in counted) / max(sum(c["max"] for c in counted), 1))
-    if not code:
+    if not code and not profile:
         total = min(total, SHOWCASE_CAP)
+    if s.not_read:
+        good.append(f"Very big repo: {s.not_read:,} files (deep folders, mostly text) were not read, the rest was reviewed")
     F.sort(key=lambda f: (SEV_ORDER[f.severity], -f.cost))
     stats = {"lines_of_code": loc, "files": len(s.all_paths), "code_files": len(code), "test_files": len(s.test_files),
              "tests": tests, "languages": dict(list(langs.items())[:6]), "main_language": main_lang,

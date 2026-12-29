@@ -11,6 +11,7 @@ from pathlib import Path
 
 from . import __version__, github
 from .config import Settings, settings
+from .download import download
 from .digest import build as build_digest
 from .interview import Interviewer, RepoContext
 from .llm import AI
@@ -111,7 +112,7 @@ class App:
                 return known
         tmp = Path(tempfile.mkdtemp(prefix="reporound-"))
         try:
-            path = github.download(owner, name, tmp / "code", "" if is_public() else self.cfg.github_token, self.cfg.max_repo_mb)
+            path = download(owner, name, tmp / "code", "" if is_public() else self.cfg.github_token, self.cfg.max_repo_mb)
             return self._finish_review(path, info, use_ai, language)
         finally:
             shutil.rmtree(tmp, ignore_errors=True)
@@ -189,7 +190,7 @@ class App:
                 job["results"].append(self.brief(self.review_local(kw["path"], kw.get("use_ai", True), kw.get("language", "English"))))
             elif kind == "user":
                 repos = github.list_repos(kw["user"], self.cfg.github_token, kw.get("forks", False), client=self.http_client)
-                active = [r for r in repos if not r.archived]
+                active = [r for r in repos if not r.archived and not r.is_profile_page]
                 repos = active[: kw.get("limit", 12)]
                 job["left_out"] = [r.full_name for r in active[len(repos):]]
                 job["total"] = max(len(repos), 1)

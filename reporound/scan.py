@@ -16,6 +16,7 @@ LANGS = {".py": "Python", ".ipynb": "Jupyter", ".js": "JavaScript", ".jsx": "Jav
          ".r": "R", ".scala": "Scala", ".lua": "Lua"}
 CODE_LANGS = set(LANGS.values()) - {"HTML", "CSS"}
 TEST_PAT = re.compile(r"(^|/)(tests?|__tests__|spec)(/|$)|(^|/)test_[^/]+\.py$|_test\.(py|go)$|\.(test|spec)\.[jt]sx?$|Test\.java$")
+NOT_READ = ".reporound-not-read"  # written by download.py: how many files of a huge repo were not read
 MAX_TEXT = 400_000  # bytes read per file
 # Files a tool wrote (router trees, protobuf, Flutter codegen): not the student's code, so no code checks.
 GENERATED_NAME = re.compile(r"\.gen\.[cm]?[jt]sx?$|_pb2(_grpc)?\.pyi?$|\.pb\.go$|\.g\.dart$|\.freezed\.dart$|(^|/)generated/")
@@ -51,6 +52,7 @@ class RepoScan:
     all_paths: list[str] = field(default_factory=list)  # every file, including non-code (for hygiene checks)
     big_files: list[tuple[str, int]] = field(default_factory=list)
     skipped_dirs: list[str] = field(default_factory=list)  # committed node_modules, venv...
+    not_read: int = 0  # files of a huge repo that were left out of the download
     generated: list[str] = field(default_factory=list)  # written by a tool or somebody else: left out of code checks
 
     def text(self, rel: str) -> str:
@@ -130,6 +132,9 @@ JUNK_DIRS = {"node_modules", "venv", ".venv", "env", "__pycache__", "site-packag
 
 
 def _add_file(s: RepoScan, e: Path, rel: str) -> None:
+    if rel == NOT_READ:
+        s.not_read = int(e.read_text(encoding="utf-8") or 0)
+        return
     s.all_paths.append(rel)
     size = e.stat().st_size
     if size > 1_000_000:

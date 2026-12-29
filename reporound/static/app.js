@@ -108,6 +108,7 @@ async function home() {
         <button class="btn" id="go">Review it</button>
       </form>
       <div class="examples">Try <button type="button" data-ex="octocat">octocat</button> (all repos) or <button type="button" data-ex="pallets/click">pallets/click</button> (one repo)${STATUS.local_allowed ? ", or paste a folder path" : ""}${STATUS.public ? `<br><a href="#/review/example">See a finished review first</a>` : ""}</div>
+      ${STATUS.token_refused && !STATUS.public ? `<p class="online-note"><strong>GitHub refused your GITHUB_TOKEN</strong> (wrong, expired or deleted). RepoRound goes on without it, with 60 questions an hour. Put a new one in .env and start again.</p>` : ""}
       <div class="ask-opts">
         <label class="check"><input type="checkbox" id="use-ai" ${STATUS.ai ? "checked" : "disabled"}> AI reviewer ${STATUS.ai ? "(checked against your code)" : STATUS.public ? "(off on this server)" : "(add a free Gemini key to turn on)"}</label>
         <label class="check">Feedback in <select id="lang" aria-label="Feedback language">${langs}</select></label>

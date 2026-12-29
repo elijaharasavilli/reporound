@@ -144,7 +144,7 @@ def cmd_review(app, a: argparse.Namespace, on: bool) -> int:
 
 def cmd_profile(app, a: argparse.Namespace, on: bool) -> int:
     from . import github
-    repos = [x for x in github.list_repos(a.user, app.cfg.github_token) if not x.archived][: a.limit]
+    repos = [x for x in github.list_repos(a.user, app.cfg.github_token) if not x.archived and not x.is_profile_page][: a.limit]
     print(f"\n  Reviewing {len(repos)} repos of {a.user}…")
     results = []
     for i, info in enumerate(repos):

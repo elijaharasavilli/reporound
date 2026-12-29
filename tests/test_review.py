@@ -5,7 +5,8 @@ import tarfile
 import pytest
 
 from reporound import github
-from reporound.github import GitHubError, RepoInfo, parse_repo, parse_user, safe_extract
+from reporound.download import safe_extract
+from reporound.github import GitHubError, RepoInfo, parse_repo, parse_user
 from reporound.report_md import review_markdown
 from reporound.review import find_secrets, grade, review
 from reporound.scan import scan
@@ -109,8 +110,9 @@ def test_safe_extract_blocks_traversal_and_links(tmp_path):
     safe_extract(buf.getvalue(), dest, 10_000)
     assert (dest / "ok.py").read_text() == "print(1)"
     assert not (tmp_path / "evil.py").exists() and not (dest / "link").exists()
-    with pytest.raises(GitHubError, match="too big"):
-        safe_extract(buf.getvalue(), tmp_path / "o2", 3)
+    (tmp_path / "o2").mkdir()
+    safe_extract(buf.getvalue(), tmp_path / "o2", 3)  # nothing fits: the name stays, the content does not
+    assert (tmp_path / "o2" / "ok.py").stat().st_size == 1
 
 
 def test_list_repos_and_rate_limit_message():
