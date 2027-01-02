@@ -1,5 +1,16 @@
 # Changelog
 
+## 1.4.0 (2 Jan 2027)
+
+- **Fix plan by time.** Choose 15 minutes, 1 hour or 3 hours and see what to fix first and the score you would reach. Each problem now
+  shows how far the score really moves. Before, it showed the points inside its own category.
+- **Simple words** for every problem in English, Telugu, Hindi and Tamil, also read aloud, without an AI key.
+- **With a friend.** Two people or two repos side by side: what to take over, what to show, what to do together.
+- **Before and after card** from the first review to now. **PDF** of any review.
+- **Weekly check** (`reporound weekly`): a private Telegram bot with a short report and a PDF every Monday.
+- A sample key that is only the alphabet or 1234567890 is no longer called a leaked key.
+- New for Claude: `get_fix_plan`. New in the terminal: `--plan`, `friend`, `weekly --preview`.
+
 ## 1.3.1 (29 Dec 2026)
 
 - **A wrong or expired GITHUB_TOKEN no longer stops a review.** RepoRound asks again without it and the first page tells you.

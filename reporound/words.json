@@ -1,0 +1,326 @@
+{
+ "secrets": {
+  "en": "A secret key is open in your code. Anyone can copy it and use it in your name. Cancel the key today, make a new one and keep it in .env.",
+  "te": "మీ code లో secret key అందరికీ కనిపిస్తోంది. ఎవరైనా దాన్ని copy చేసి మీ పేరుతో వాడవచ్చు. ఆ key ని ఈ రోజే cancel చేసి, కొత్తది తీసుకుని .env file లో పెట్టండి.",
+  "hi": "आपके code में secret key सबको दिख रही है. कोई भी उसे copy करके आपके नाम से चला सकता है. वह key आज ही cancel करें, नई बनाएँ और .env file में रखें.",
+  "ta": "உங்கள் code இல் secret key எல்லோருக்கும் தெரிகிறது. யார் வேண்டுமானாலும் அதை copy செய்து உங்கள் பெயரில் பயன்படுத்தலாம். அந்த key ஐ இன்றே cancel செய்து, புதியதை .env file இல் வையுங்கள்."
+ },
+ "env-committed": {
+  "en": "Your .env file is on GitHub. Passwords live in that file. Take it out of the repo, add .env to .gitignore and change every key that was in it.",
+  "te": "మీ .env file GitHub లో ఉంది. Passwords ఆ file లోనే ఉంటాయి. దాన్ని repo నుంచి తీసేసి, .gitignore లో .env అని రాసి, అందులో ఉన్న ప్రతి key ని మార్చండి.",
+  "hi": "आपकी .env file GitHub पर है. Passwords इसी file में रहते हैं. इसे repo से हटाएँ, .gitignore में .env लिखें और उसमें की हर key बदलें.",
+  "ta": "உங்கள் .env file GitHub இல் உள்ளது. Passwords அந்த file இல் தான் இருக்கும். அதை repo இலிருந்து நீக்கி, .gitignore இல் .env என்று எழுதி, அதில் இருந்த எல்லா key களையும் மாற்றுங்கள்."
+ },
+ "password": {
+  "en": "A password is written inside the code. People who read the code also read the password. Move it to .env.",
+  "te": "Password నేరుగా code లో రాసి ఉంది. Code చదివే వాళ్ళకు password కూడా తెలుస్తుంది. దాన్ని .env file లోకి మార్చండి.",
+  "hi": "Password सीधे code में लिखा है. जो code पढ़ेगा, वह password भी पढ़ लेगा. उसे .env file में ले जाएँ.",
+  "ta": "Password நேரடியாக code இல் எழுதப்பட்டுள்ளது. Code படிப்பவர்களுக்கு password உம் தெரியும். அதை .env file க்கு மாற்றுங்கள்."
+ },
+ "run-text": {
+  "en": "Your app runs text as if it was code. A stranger could send his own commands. Remove eval or exec and call a real function.",
+  "te": "మీ app, text ని code లాగా run చేస్తోంది. తెలియని వాళ్ళు తమ commands పంపవచ్చు. eval లేదా exec తీసేసి, మామూలు function వాడండి.",
+  "hi": "आपका app text को code की तरह चलाता है. कोई अनजान व्यक्ति अपने commands भेज सकता है. eval या exec हटाएँ और असली function इस्तेमाल करें.",
+  "ta": "உங்கள் app, text ஐ code போல run செய்கிறது. தெரியாதவர்கள் தங்கள் commands ஐ அனுப்பலாம். eval அல்லது exec ஐ நீக்கி, சாதாரண function பயன்படுத்துங்கள்."
+ },
+ "shell": {
+  "en": "A computer command is built from text. If a user can change that text, he can run anything. Use subprocess.run with a list.",
+  "te": "Computer command ని text తో తయారు చేస్తున్నారు. User ఆ text మార్చగలిగితే, ఏదైనా run చేయగలడు. subprocess.run కి list ఇచ్చి వాడండి.",
+  "hi": "Computer command को text जोड़कर बनाया गया है. अगर user वह text बदल सके, तो कुछ भी चला सकता है. subprocess.run को list देकर इस्तेमाल करें.",
+  "ta": "Computer command ஐ text கொண்டு உருவாக்குகிறீர்கள். User அந்த text ஐ மாற்ற முடிந்தால், எதையும் run செய்யலாம். subprocess.run க்கு list கொடுத்து பயன்படுத்துங்கள்."
+ },
+ "sql": {
+  "en": "A database question is built by joining text. A trick input could read or delete your data. Give the values separately, with a ? in the query.",
+  "te": "Database query ని text కలిపి తయారు చేస్తున్నారు. మోసపూరిత input మీ data ని చదవవచ్చు లేదా తీసేయవచ్చు. Query లో ? పెట్టి, values విడిగా ఇవ్వండి.",
+  "hi": "Database query text जोड़कर बनाई गई है. चालाक input आपका data पढ़ या मिटा सकता है. Query में ? लिखें और values अलग से दें.",
+  "ta": "Database query ஐ text சேர்த்து உருவாக்குகிறீர்கள். தவறான input உங்கள் data வை படிக்கலாம் அல்லது அழிக்கலாம். Query இல் ? வைத்து, values ஐ தனியாக கொடுங்கள்."
+ },
+ "pickle": {
+  "en": "A pickle file can run code when you open it. Open only files you made yourself, or use json.",
+  "te": "pickle file తెరిచినప్పుడు అందులోని code run కావచ్చు. మీరు చేసిన files మాత్రమే తెరవండి, లేదా json వాడండి.",
+  "hi": "pickle file खोलते ही उसके अंदर का code चल सकता है. सिर्फ़ अपनी बनाई files खोलें, या json इस्तेमाल करें.",
+  "ta": "pickle file ஐ திறக்கும்போது அதில் உள்ள code run ஆகலாம். நீங்கள் உருவாக்கிய files ஐ மட்டும் திறக்கவும், அல்லது json பயன்படுத்தவும்."
+ },
+ "https": {
+  "en": "The safety check of HTTPS is switched off. Someone in the middle could read everything. Remove verify=False.",
+  "te": "HTTPS భద్రతా check ఆపేశారు. మధ్యలో ఎవరైనా అన్నీ చదవగలరు. verify=False తీసేయండి.",
+  "hi": "HTTPS की सुरक्षा जाँच बंद है. बीच में कोई भी सब पढ़ सकता है. verify=False हटाएँ.",
+  "ta": "HTTPS பாதுகாப்பு சோதனை நிறுத்தப்பட்டுள்ளது. நடுவில் யாராவது எல்லாவற்றையும் படிக்கலாம். verify=False ஐ நீக்குங்கள்."
+ },
+ "timeout": {
+  "en": "A web request has no time limit. If the other server is silent, your app waits for ever. Add timeout=10.",
+  "te": "Web request కి time limit లేదు. అవతలి server జవాబు ఇవ్వకపోతే, మీ app ఎప్పటికీ ఆగిపోతుంది. timeout=10 పెట్టండి.",
+  "hi": "Web request की कोई time limit नहीं है. सामने वाला server चुप रहा तो आपका app हमेशा रुका रहेगा. timeout=10 जोड़ें.",
+  "ta": "Web request க்கு time limit இல்லை. அந்த server பதில் தராவிட்டால், உங்கள் app காத்துக்கொண்டே இருக்கும். timeout=10 சேர்க்கவும்."
+ },
+ "open-door": {
+  "en": "Your server listens to every computer in the network. On your own laptop use 127.0.0.1.",
+  "te": "మీ server, network లోని ప్రతి computer కి తెరిచి ఉంది. మీ laptop లో 127.0.0.1 వాడండి.",
+  "hi": "आपका server network के हर computer के लिए खुला है. अपने laptop पर 127.0.0.1 इस्तेमाल करें.",
+  "ta": "உங்கள் server, network இல் உள்ள எல்லா computer களுக்கும் திறந்துள்ளது. உங்கள் laptop இல் 127.0.0.1 பயன்படுத்துங்கள்."
+ },
+ "weak-hash": {
+  "en": "md5 and sha1 are old and easy to break. Use sha256. For passwords use bcrypt or argon2.",
+  "te": "md5, sha1 పాతవి, సులభంగా break చేయవచ్చు. sha256 వాడండి. Passwords కి bcrypt లేదా argon2 వాడండి.",
+  "hi": "md5 और sha1 पुराने हैं और आसानी से टूट जाते हैं. sha256 इस्तेमाल करें. Passwords के लिए bcrypt या argon2 लें.",
+  "ta": "md5, sha1 பழையவை, எளிதில் உடைக்கலாம். sha256 பயன்படுத்துங்கள். Passwords க்கு bcrypt அல்லது argon2 பயன்படுத்துங்கள்."
+ },
+ "random": {
+  "en": "random can be guessed. It is fine for games. For an OTP, a token or a password use the secrets module.",
+  "te": "random ఇచ్చే numbers ని ఊహించవచ్చు. Games కి పర్వాలేదు. OTP, token, password కి secrets module వాడండి.",
+  "hi": "random के numbers का अंदाज़ा लगाया जा सकता है. Games के लिए ठीक है. OTP, token या password के लिए secrets module इस्तेमाल करें.",
+  "ta": "random தரும் numbers ஐ யூகிக்க முடியும். Games க்கு பரவாயில்லை. OTP, token, password க்கு secrets module பயன்படுத்துங்கள்."
+ },
+ "security": {
+  "en": "One line in your code may not be safe. Open the line, read the rule and change it.",
+  "te": "మీ code లో ఒక line భద్రంగా లేకపోవచ్చు. ఆ line తెరిచి, rule చదివి, మార్చండి.",
+  "hi": "आपके code की एक line शायद सुरक्षित नहीं है. वह line खोलें, rule पढ़ें और उसे बदलें.",
+  "ta": "உங்கள் code இல் ஒரு line பாதுகாப்பாக இல்லாமல் இருக்கலாம். அந்த line ஐ திறந்து, rule ஐ படித்து, மாற்றுங்கள்."
+ },
+ "cors-any": {
+  "en": "Every website is allowed to use your API. Write only the address of your own website there.",
+  "te": "ఏ website అయినా మీ API వాడగలదు. అక్కడ మీ సొంత website address మాత్రమే రాయండి.",
+  "hi": "कोई भी website आपकी API इस्तेमाल कर सकती है. वहाँ सिर्फ़ अपनी website का address लिखें.",
+  "ta": "எந்த website உம் உங்கள் API ஐ பயன்படுத்தலாம். அங்கே உங்கள் website address ஐ மட்டும் எழுதுங்கள்."
+ },
+ "debug-on": {
+  "en": "Debug mode is on. When an error comes, strangers can see your code. Switch it off by default.",
+  "te": "Debug mode on లో ఉంది. Error వచ్చినప్పుడు, బయటి వాళ్ళకు మీ code కనిపిస్తుంది. Default గా off చేయండి.",
+  "hi": "Debug mode चालू है. Error आने पर बाहर वालों को आपका code दिख सकता है. Default में इसे बंद रखें.",
+  "ta": "Debug mode on இல் உள்ளது. Error வரும்போது, வெளியாட்களுக்கு உங்கள் code தெரியலாம். Default ஆக off செய்யுங்கள்."
+ },
+ "xss": {
+  "en": "Text goes into the page as HTML. Somebody could put his own script in it. Use textContent.",
+  "te": "Text, page లోకి HTML గా వెళ్తోంది. ఎవరైనా తమ script పెట్టవచ్చు. textContent వాడండి.",
+  "hi": "Text page में HTML बनकर जाता है. कोई उसमें अपनी script डाल सकता है. textContent इस्तेमाल करें.",
+  "ta": "Text, page க்குள் HTML ஆக செல்கிறது. யாராவது தங்கள் script ஐ வைக்கலாம். textContent பயன்படுத்துங்கள்."
+ },
+ "no-tests": {
+  "en": "There are no tests. When you change one thing, you can't know if something else broke. Write 5 small tests for your main function first.",
+  "te": "Tests లేవు. ఒకటి మార్చినప్పుడు, ఇంకొకటి పాడైందో లేదో తెలియదు. ముందు మీ ముఖ్యమైన function కి 5 చిన్న tests రాయండి.",
+  "hi": "कोई test नहीं है. एक चीज़ बदलने पर पता नहीं चलता कि दूसरी टूटी या नहीं. पहले अपने मुख्य function के लिए 5 छोटे tests लिखें.",
+  "ta": "Tests இல்லை. ஒன்றை மாற்றும்போது, வேறு ஏதாவது உடைந்ததா என்று தெரியாது. முதலில் உங்கள் முக்கிய function க்கு 5 சிறிய tests எழுதுங்கள்."
+ },
+ "few-tests": {
+  "en": "There are only a few tests. Add tests for bad cases too: empty input, wrong input, no internet.",
+  "te": "Tests చాలా తక్కువ ఉన్నాయి. తప్పు సందర్భాలకు కూడా tests రాయండి: ఖాళీ input, తప్పు input, internet లేనప్పుడు.",
+  "hi": "Tests बहुत कम हैं. गलत हालात के भी tests लिखें: खाली input, गलत input, internet न होना.",
+  "ta": "Tests மிகக் குறைவு. தவறான சூழல்களுக்கும் tests எழுதுங்கள்: காலி input, தவறான input, internet இல்லாதபோது."
+ },
+ "no-ci": {
+  "en": "Nobody runs your tests for you. Add one small file and GitHub runs them at every push. A green tick tells a recruiter that it works.",
+  "te": "మీ tests ని ఎవరూ automatic గా run చేయడం లేదు. ఒక చిన్న file పెడితే, ప్రతి push కి GitHub వాటిని run చేస్తుంది. Green tick చూస్తే recruiter కి project పని చేస్తుందని తెలుస్తుంది.",
+  "hi": "आपके tests अपने आप नहीं चलते. एक छोटी file जोड़ें, फिर हर push पर GitHub उन्हें चलाएगा. Green tick से recruiter को पता चलता है कि project काम करता है.",
+  "ta": "உங்கள் tests தானாக run ஆவதில்லை. ஒரு சிறிய file சேர்த்தால், ஒவ்வொரு push க்கும் GitHub அவற்றை run செய்யும். Green tick பார்த்தால் project வேலை செய்கிறது என்று recruiter க்கு தெரியும்."
+ },
+ "ci-no-tests": {
+  "en": "GitHub runs something at every push, but not your tests. Add one line that runs the tests.",
+  "te": "ప్రతి push కి GitHub ఏదో run చేస్తోంది, కానీ మీ tests కాదు. Tests run చేసే ఒక line కలపండి.",
+  "hi": "हर push पर GitHub कुछ चलाता है, पर आपके tests नहीं. Tests चलाने वाली एक line जोड़ें.",
+  "ta": "ஒவ்வொரு push க்கும் GitHub ஏதோ run செய்கிறது, ஆனால் உங்கள் tests ஐ அல்ல. Tests ஐ run செய்யும் ஒரு line சேர்க்கவும்."
+ },
+ "long-funcs": {
+  "en": "One function does too many jobs. It is hard to read and to explain in an interview. Cut it into small functions, one job each.",
+  "te": "ఒకే function చాలా పనులు చేస్తోంది. చదవడం, interview లో వివరించడం కష్టం. దాన్ని చిన్న functions గా విడదీయండి, ఒక్కోదానికి ఒక్క పని.",
+  "hi": "एक ही function बहुत सारे काम करता है. उसे पढ़ना और interview में समझाना मुश्किल है. उसे छोटे functions में बाँटें, हर एक का एक काम.",
+  "ta": "ஒரே function பல வேலைகளை செய்கிறது. படிப்பதும், interview இல் விளக்குவதும் கடினம். அதை சிறிய functions ஆக பிரியுங்கள், ஒவ்வொன்றுக்கும் ஒரு வேலை."
+ },
+ "many-args": {
+  "en": "A function takes too many values. Put values that belong together into one dataclass.",
+  "te": "ఒక function చాలా values తీసుకుంటోంది. కలిసి ఉండాల్సిన values ని ఒక dataclass లో పెట్టండి.",
+  "hi": "एक function बहुत सारी values लेता है. साथ वाली values को एक dataclass में रखें.",
+  "ta": "ஒரு function நிறைய values எடுக்கிறது. ஒன்றாக சேர வேண்டிய values ஐ ஒரு dataclass இல் வையுங்கள்."
+ },
+ "bare-except": {
+  "en": "Your code hides every error. When something breaks, you will not see why. Catch only the error you expect, and log it.",
+  "te": "మీ code ప్రతి error ని దాచేస్తోంది. ఏదైనా పాడైతే, ఎందుకో మీకు తెలియదు. మీరు ఊహించిన error ని మాత్రమే పట్టుకుని, log చేయండి.",
+  "hi": "आपका code हर error छिपा देता है. कुछ टूटे तो वजह पता नहीं चलेगी. सिर्फ़ वही error पकड़ें जिसकी उम्मीद है, और उसे log करें.",
+  "ta": "உங்கள் code எல்லா error களையும் மறைக்கிறது. ஏதாவது உடைந்தால், காரணம் தெரியாது. நீங்கள் எதிர்பார்க்கும் error ஐ மட்டும் பிடித்து, log செய்யுங்கள்."
+ },
+ "big-files": {
+  "en": "One file is too long. Split it by job, for example pages, rules and database.",
+  "te": "ఒక file చాలా పెద్దగా ఉంది. పనిని బట్టి విడదీయండి, ఉదాహరణకు pages, rules, database.",
+  "hi": "एक file बहुत लंबी है. काम के हिसाब से बाँटें, जैसे pages, rules और database.",
+  "ta": "ஒரு file மிக நீளமாக உள்ளது. வேலைக்கு ஏற்ப பிரியுங்கள், உதாரணமாக pages, rules, database."
+ },
+ "duplicates": {
+  "en": "The same lines are in two places. If you repair one, the other stays broken. Make one function and use it in both places.",
+  "te": "ఒకే lines రెండు చోట్ల ఉన్నాయి. ఒకటి సరిచేస్తే, ఇంకొకటి అలాగే ఉండిపోతుంది. ఒక function చేసి రెండు చోట్లా వాడండి.",
+  "hi": "एक जैसी lines दो जगह हैं. एक ठीक करेंगे तो दूसरी वैसी ही रह जाएगी. एक function बनाकर दोनों जगह इस्तेमाल करें.",
+  "ta": "ஒரே lines இரண்டு இடங்களில் உள்ளன. ஒன்றை சரி செய்தால், மற்றது அப்படியே இருக்கும். ஒரு function உருவாக்கி இரண்டு இடங்களிலும் பயன்படுத்துங்கள்."
+ },
+ "todos": {
+  "en": "There are many TODO notes. They tell a visitor that the work is not finished. Finish them or move them to GitHub Issues.",
+  "te": "చాలా TODO notes ఉన్నాయి. పని పూర్తి కాలేదని చూసేవాళ్ళకు అనిపిస్తుంది. వాటిని పూర్తి చేయండి, లేదా GitHub Issues లోకి మార్చండి.",
+  "hi": "बहुत सारे TODO notes हैं. देखने वाले को लगता है कि काम अधूरा है. इन्हें पूरा करें या GitHub Issues में ले जाएँ.",
+  "ta": "நிறைய TODO notes உள்ளன. வேலை முடியவில்லை என்று பார்ப்பவர்களுக்கு தோன்றும். அவற்றை முடியுங்கள், அல்லது GitHub Issues க்கு மாற்றுங்கள்."
+ },
+ "undefined": {
+  "en": "The code uses a name that does not exist. This line will crash. Check the spelling or add the missing import.",
+  "te": "లేని పేరుని code వాడుతోంది. ఈ line దగ్గర program ఆగిపోతుంది. Spelling చూడండి, లేదా import కలపండి.",
+  "hi": "Code ऐसा नाम इस्तेमाल करता है जो है ही नहीं. इस line पर program रुक जाएगा. Spelling देखें या छूटा हुआ import जोड़ें.",
+  "ta": "இல்லாத ஒரு பெயரை code பயன்படுத்துகிறது. இந்த line இல் program நின்றுவிடும். Spelling ஐ பாருங்கள், அல்லது விடுபட்ட import ஐ சேருங்கள்."
+ },
+ "twice": {
+  "en": "The same function is written two times. Python uses only the last one. Delete one or give it another name.",
+  "te": "ఒకే function రెండు సార్లు రాశారు. Python చివరిది మాత్రమే వాడుతుంది. ఒకటి తీసేయండి, లేదా పేరు మార్చండి.",
+  "hi": "एक ही function दो बार लिखा है. Python सिर्फ़ आख़िरी वाला इस्तेमाल करता है. एक हटाएँ या उसका नाम बदलें.",
+  "ta": "ஒரே function இரண்டு முறை எழுதப்பட்டுள்ளது. Python கடைசியை மட்டும் பயன்படுத்தும். ஒன்றை நீக்குங்கள், அல்லது பெயரை மாற்றுங்கள்."
+ },
+ "unused": {
+  "en": "Some things in the code are never used. Delete them. The command ruff check --fix does most of it for you.",
+  "te": "Code లో కొన్ని అసలు వాడటం లేదు. వాటిని తీసేయండి. ruff check --fix అనే command చాలా వరకు మీ కోసం చేస్తుంది.",
+  "hi": "Code में कुछ चीज़ें कभी इस्तेमाल नहीं होतीं. उन्हें हटा दें. ruff check --fix command ज़्यादातर काम खुद कर देता है.",
+  "ta": "Code இல் சில பயன்படுத்தப்படவே இல்லை. அவற்றை நீக்குங்கள். ruff check --fix என்ற command பெரும்பாலானதை உங்களுக்காக செய்யும்."
+ },
+ "syntax": {
+  "en": "There is a typing mistake, so this file can't run at all. Open the line and repair it first.",
+  "te": "రాయడంలో తప్పు ఉంది, అందుకే ఈ file అసలు run కాదు. ఆ line తెరిచి ముందు ఇది సరిచేయండి.",
+  "hi": "लिखने में गलती है, इसलिए यह file चल ही नहीं सकती. वह line खोलें और पहले इसे ठीक करें.",
+  "ta": "எழுதுவதில் தவறு உள்ளது, அதனால் இந்த file run ஆகவே ஆகாது. அந்த line ஐ திறந்து முதலில் இதை சரி செய்யுங்கள்."
+ },
+ "mutable": {
+  "en": "An empty list in the function's first line is shared by all calls. Old values come back. Write None there and make the list inside.",
+  "te": "Function మొదటి line లో ఉన్న ఖాళీ list ని అన్ని calls పంచుకుంటాయి. పాత values మళ్ళీ వస్తాయి. అక్కడ None రాసి, list ని లోపల తయారు చేయండి.",
+  "hi": "Function की पहली line की खाली list सभी calls में एक ही रहती है. पुरानी values वापस आ जाती हैं. वहाँ None लिखें और list अंदर बनाएँ.",
+  "ta": "Function இன் முதல் line இல் உள்ள காலி list ஐ எல்லா calls உம் பகிர்கின்றன. பழைய values திரும்ப வரும். அங்கே None எழுதி, list ஐ உள்ளே உருவாக்குங்கள்."
+ },
+ "raise-from": {
+  "en": "When you raise a new error, the first reason gets lost. Write raise NewError(...) from e.",
+  "te": "కొత్త error raise చేసినప్పుడు, మొదటి కారణం పోతోంది. raise NewError(...) from e అని రాయండి.",
+  "hi": "नया error raise करने पर असली वजह खो जाती है. raise NewError(...) from e लिखें.",
+  "ta": "புதிய error raise செய்யும்போது, முதல் காரணம் தொலைகிறது. raise NewError(...) from e என்று எழுதுங்கள்."
+ },
+ "bug-pattern": {
+  "en": "This kind of line often becomes a bug. Open it, read the rule and change it.",
+  "te": "ఇలాంటి line తరచుగా bug అవుతుంది. దాన్ని తెరిచి, rule చదివి, మార్చండి.",
+  "hi": "ऐसी line अक्सर bug बन जाती है. उसे खोलें, rule पढ़ें और बदलें.",
+  "ta": "இப்படிப்பட்ட line அடிக்கடி bug ஆகும். அதை திறந்து, rule ஐ படித்து, மாற்றுங்கள்."
+ },
+ "console": {
+  "en": "Test prints (console.log) are still in the code. Remove them before you show the project.",
+  "te": "పరీక్ష కోసం పెట్టిన console.log లు ఇంకా code లో ఉన్నాయి. Project చూపించే ముందు తీసేయండి.",
+  "hi": "जाँच वाले console.log अब भी code में हैं. Project दिखाने से पहले इन्हें हटाएँ.",
+  "ta": "சோதனைக்காக வைத்த console.log கள் இன்னும் code இல் உள்ளன. Project ஐ காட்டும் முன் நீக்குங்கள்."
+ },
+ "ts-any": {
+  "en": "any switches off the help of TypeScript. Write the real type, then mistakes show up early.",
+  "te": "any వాడితే TypeScript సహాయం ఆగిపోతుంది. అసలు type రాయండి, అప్పుడు తప్పులు ముందే తెలుస్తాయి.",
+  "hi": "any लिखने से TypeScript की मदद बंद हो जाती है. असली type लिखें, तब गलतियाँ पहले ही दिखेंगी.",
+  "ta": "any பயன்படுத்தினால் TypeScript இன் உதவி நின்றுவிடும். உண்மையான type ஐ எழுதுங்கள், தவறுகள் முன்கூட்டியே தெரியும்."
+ },
+ "js-var": {
+  "en": "var is the old way. Use const, and let when the value changes.",
+  "te": "var పాత పద్ధతి. const వాడండి, value మారితే let వాడండి.",
+  "hi": "var पुराना तरीका है. const इस्तेमाल करें, और value बदलती हो तो let.",
+  "ta": "var பழைய முறை. const பயன்படுத்துங்கள், value மாறினால் let பயன்படுத்துங்கள்."
+ },
+ "no-readme": {
+  "en": "There is no README. It is the first thing a recruiter reads. Write what the project does, add one picture and say how to run it.",
+  "te": "README లేదు. Recruiter మొదట చదివేది అదే. Project ఏం చేస్తుందో రాసి, ఒక picture పెట్టి, ఎలా run చేయాలో చెప్పండి.",
+  "hi": "README नहीं है. Recruiter सबसे पहले वही पढ़ता है. Project क्या करता है लिखें, एक picture लगाएँ और चलाने का तरीका बताएँ.",
+  "ta": "README இல்லை. Recruiter முதலில் படிப்பது அதைத்தான். Project என்ன செய்கிறது என்று எழுதி, ஒரு picture வைத்து, எப்படி run செய்வது என்று சொல்லுங்கள்."
+ },
+ "short-readme": {
+  "en": "The README is too short. Write which problem it solves, who it is for, and how to run it.",
+  "te": "README చాలా చిన్నగా ఉంది. ఏ సమస్యని తీరుస్తుంది, ఎవరి కోసం, ఎలా run చేయాలి అని రాయండి.",
+  "hi": "README बहुत छोटा है. लिखें कि यह कौन सी समस्या हल करता है, किसके लिए है और कैसे चलाएँ.",
+  "ta": "README மிகச் சிறியது. எந்த பிரச்சனையை தீர்க்கிறது, யாருக்காக, எப்படி run செய்வது என்று எழுதுங்கள்."
+ },
+ "readme-sections": {
+  "en": "The README misses some parts that people look for. Add a small heading and 2 or 3 lines for each missing part.",
+  "te": "చూసేవాళ్ళు వెతికే కొన్ని భాగాలు README లో లేవు. లేని ప్రతి భాగానికి ఒక చిన్న heading, 2 లేదా 3 lines రాయండి.",
+  "hi": "README में कुछ ज़रूरी हिस्से नहीं हैं. हर छूटे हिस्से के लिए एक छोटी heading और 2 या 3 lines लिखें.",
+  "ta": "பார்ப்பவர்கள் தேடும் சில பகுதிகள் README இல் இல்லை. விடுபட்ட ஒவ்வொரு பகுதிக்கும் ஒரு சிறிய heading, 2 அல்லது 3 lines எழுதுங்கள்."
+ },
+ "no-visuals": {
+  "en": "There is no picture in the README. People decide in a few seconds. Put one screenshot at the top.",
+  "te": "README లో picture లేదు. చూసేవాళ్ళు కొన్ని seconds లో నిర్ణయిస్తారు. పైన ఒక screenshot పెట్టండి.",
+  "hi": "README में कोई picture नहीं है. लोग कुछ seconds में फ़ैसला कर लेते हैं. ऊपर एक screenshot लगाएँ.",
+  "ta": "README இல் picture இல்லை. பார்ப்பவர்கள் சில seconds இல் முடிவு செய்கிறார்கள். மேலே ஒரு screenshot வையுங்கள்."
+ },
+ "local-paths": {
+  "en": "The README has folders of your own computer in it, like C:\\Users. Others don't have them. Write short paths that work for everybody.",
+  "te": "README లో మీ computer folders ఉన్నాయి, C:\\Users లాంటివి. ఇతరుల దగ్గర అవి ఉండవు. అందరికీ పని చేసే చిన్న paths రాయండి.",
+  "hi": "README में आपके computer के folders लिखे हैं, जैसे C:\\Users. दूसरों के पास वे नहीं हैं. ऐसे छोटे paths लिखें जो सबके लिए चलें.",
+  "ta": "README இல் உங்கள் computer folders உள்ளன, C:\\Users போல. மற்றவர்களிடம் அவை இருக்காது. எல்லோருக்கும் வேலை செய்யும் சிறிய paths எழுதுங்கள்."
+ },
+ "no-gitignore": {
+  "en": "There is no .gitignore. So secret and useless files can land on GitHub by mistake. Add one and write .env in it.",
+  "te": ".gitignore లేదు. అందుకే secret files, పనికిరాని files పొరపాటున GitHub కి వెళ్ళవచ్చు. ఒకటి చేసి అందులో .env అని రాయండి.",
+  "hi": ".gitignore नहीं है. इसलिए secret और बेकार files गलती से GitHub पर जा सकती हैं. एक बनाएँ और उसमें .env लिखें.",
+  "ta": ".gitignore இல்லை. அதனால் secret files, தேவையற்ற files தவறுதலாக GitHub க்கு போகலாம். ஒன்றை உருவாக்கி அதில் .env என்று எழுதுங்கள்."
+ },
+ "no-license": {
+  "en": "There is no LICENSE. Without it others may not use your code. On GitHub press Add file, name it LICENSE and choose MIT.",
+  "te": "LICENSE లేదు. అది లేకపోతే ఇతరులు మీ code వాడకూడదు. GitHub లో Add file నొక్కి, LICENSE అని పేరు పెట్టి, MIT ఎంచుకోండి.",
+  "hi": "LICENSE नहीं है. इसके बिना दूसरे आपका code इस्तेमाल नहीं कर सकते. GitHub पर Add file दबाएँ, नाम LICENSE रखें और MIT चुनें.",
+  "ta": "LICENSE இல்லை. அது இல்லாமல் மற்றவர்கள் உங்கள் code ஐ பயன்படுத்தக் கூடாது. GitHub இல் Add file அழுத்தி, LICENSE என்று பெயர் வைத்து, MIT ஐ தேர்ந்தெடுங்கள்."
+ },
+ "no-deps": {
+  "en": "Nobody knows which packages your code needs. Make a requirements.txt (or package.json) and put it in the repo.",
+  "te": "మీ code కి ఏ packages కావాలో ఎవరికీ తెలియదు. requirements.txt (లేదా package.json) చేసి repo లో పెట్టండి.",
+  "hi": "किसी को नहीं पता कि आपके code को कौन से packages चाहिए. requirements.txt (या package.json) बनाकर repo में रखें.",
+  "ta": "உங்கள் code க்கு எந்த packages தேவை என்று யாருக்கும் தெரியாது. requirements.txt (அல்லது package.json) உருவாக்கி repo இல் வையுங்கள்."
+ },
+ "unpinned": {
+  "en": "Your packages have no version number. A new version can break your project in one night. Write the version, like fastapi>=0.110,<1.",
+  "te": "మీ packages కి version number లేదు. కొత్త version వస్తే మీ project ఒక్క రాత్రిలో పాడవచ్చు. Version రాయండి, ఇలా: fastapi>=0.110,<1.",
+  "hi": "आपके packages के साथ version number नहीं है. नया version एक रात में project तोड़ सकता है. Version लिखें, जैसे fastapi>=0.110,<1.",
+  "ta": "உங்கள் packages க்கு version number இல்லை. புதிய version வந்தால் project ஒரே இரவில் உடையலாம். Version எழுதுங்கள், இப்படி: fastapi>=0.110,<1."
+ },
+ "no-env-example": {
+  "en": "Your app needs settings, but nobody knows which. Add a .env.example file with the names and empty values.",
+  "te": "మీ app కి settings కావాలి, కానీ ఏవో ఎవరికీ తెలియదు. పేర్లు, ఖాళీ values తో .env.example file పెట్టండి.",
+  "hi": "आपके app को settings चाहिए, पर कौन सी, यह किसी को नहीं पता. नाम और खाली values वाली .env.example file जोड़ें.",
+  "ta": "உங்கள் app க்கு settings தேவை, ஆனால் எவை என்று யாருக்கும் தெரியாது. பெயர்கள், காலி values உடன் .env.example file வையுங்கள்."
+ },
+ "junk": {
+  "en": "Files that the computer makes by itself are in the repo. They only make it big. Remove them and write them in .gitignore.",
+  "te": "Computer తానే తయారు చేసే files repo లో ఉన్నాయి. అవి repo ని పెద్దది చేస్తాయి అంతే. వాటిని తీసేసి .gitignore లో రాయండి.",
+  "hi": "Computer की खुद बनाई हुई files repo में हैं. वे सिर्फ़ उसे भारी बनाती हैं. उन्हें हटाएँ और .gitignore में लिखें.",
+  "ta": "Computer தானாக உருவாக்கும் files repo இல் உள்ளன. அவை repo ஐ பெரிதாக்குகின்றன அவ்வளவே. அவற்றை நீக்கி .gitignore இல் எழுதுங்கள்."
+ },
+ "big-blobs": {
+  "en": "Very big files are in the repo, so every download is slow. Put them in a GitHub release and add the link.",
+  "te": "చాలా పెద్ద files repo లో ఉన్నాయి, అందుకే download నెమ్మదిగా ఉంటుంది. వాటిని GitHub release లో పెట్టి, link ఇవ్వండి.",
+  "hi": "Repo में बहुत बड़ी files हैं, इसलिए download धीमा है. उन्हें GitHub release में रखें और link दें.",
+  "ta": "மிகப் பெரிய files repo இல் உள்ளன, அதனால் download மெதுவாக இருக்கும். அவற்றை GitHub release இல் வைத்து, link கொடுங்கள்."
+ },
+ "no-description": {
+  "en": "The repo has no description on GitHub. Open the repo, press the gear next to About and write one clear sentence.",
+  "te": "GitHub లో repo కి description లేదు. Repo తెరిచి, About పక్కన ఉన్న gear నొక్కి, ఒక స్పష్టమైన వాక్యం రాయండి.",
+  "hi": "GitHub पर repo का description नहीं है. Repo खोलें, About के पास वाला gear दबाएँ और एक साफ़ वाक्य लिखें.",
+  "ta": "GitHub இல் repo க்கு description இல்லை. Repo ஐ திறந்து, About அருகில் உள்ள gear ஐ அழுத்தி, ஒரு தெளிவான வாக்கியம் எழுதுங்கள்."
+ },
+ "no-topics": {
+  "en": "The repo has no topics, so people can't find it in the search. Press the gear next to About and add 5 words, like python or fastapi.",
+  "te": "Repo కి topics లేవు, అందుకే search లో దొరకదు. About పక్కన gear నొక్కి, python, fastapi లాంటి 5 పదాలు కలపండి.",
+  "hi": "Repo में topics नहीं हैं, इसलिए वह search में नहीं मिलता. About के पास gear दबाएँ और python, fastapi जैसे 5 शब्द जोड़ें.",
+  "ta": "Repo க்கு topics இல்லை, அதனால் search இல் கிடைக்காது. About அருகில் gear ஐ அழுத்தி, python, fastapi போன்ற 5 சொற்கள் சேருங்கள்."
+ },
+ "no-live-demo": {
+  "en": "People can't try your project with one click. Put it online for free, or add a one minute video at the top of the README.",
+  "te": "ఒక్క click తో మీ project ని ఎవరూ చూడలేరు. Free గా online లో పెట్టండి, లేదా README పైన ఒక నిమిషం video పెట్టండి.",
+  "hi": "लोग एक click में आपका project नहीं देख सकते. इसे free में online डालें, या README के ऊपर एक minute का video लगाएँ.",
+  "ta": "ஒரே click இல் உங்கள் project ஐ யாராலும் பார்க்க முடியாது. Free ஆக online இல் போடுங்கள், அல்லது README மேலே ஒரு நிமிட video வையுங்கள்."
+ },
+ "stale": {
+  "en": "Nothing changed here for a long time, so it looks left alone. Make one small real improvement, or archive it.",
+  "te": "ఇక్కడ చాలా కాలంగా మార్పు లేదు, వదిలేసినట్టు కనిపిస్తుంది. ఒక చిన్న నిజమైన మార్పు చేయండి, లేదా archive చేయండి.",
+  "hi": "यहाँ बहुत समय से कुछ नहीं बदला, इसलिए छोड़ा हुआ लगता है. एक छोटा असली सुधार करें, या इसे archive कर दें.",
+  "ta": "இங்கே நீண்ட காலமாக மாற்றம் இல்லை, கைவிட்டது போல் தெரிகிறது. ஒரு சிறிய உண்மையான மாற்றம் செய்யுங்கள், அல்லது archive செய்யுங்கள்."
+ },
+ "is-fork": {
+  "en": "This repo is a copy of someone else's. Show your own repo first, or write in the README what you added.",
+  "te": "ఈ repo వేరేవాళ్ళ copy. ముందు మీ సొంత repo చూపించండి, లేదా మీరు ఏం కలిపారో README లో రాయండి.",
+  "hi": "यह repo किसी और की copy है. पहले अपना repo दिखाएँ, या README में लिखें कि आपने क्या जोड़ा.",
+  "ta": "இந்த repo வேறொருவருடைய copy. முதலில் உங்கள் சொந்த repo ஐ காட்டுங்கள், அல்லது நீங்கள் என்ன சேர்த்தீர்கள் என்று README இல் எழுதுங்கள்."
+ },
+ "no-code": {
+  "en": "There is no code in this repo, only text. Nobody can judge your work. Add the code, or link another repo with it.",
+  "te": "ఈ repo లో code లేదు, text మాత్రమే ఉంది. మీ పనిని ఎవరూ అంచనా వేయలేరు. Code పెట్టండి, లేదా code ఉన్న repo link ఇవ్వండి.",
+  "hi": "इस repo में code नहीं है, सिर्फ़ text है. कोई आपका काम परख नहीं सकता. Code डालें, या code वाले repo का link दें.",
+  "ta": "இந்த repo இல் code இல்லை, text மட்டும் உள்ளது. உங்கள் வேலையை யாராலும் மதிப்பிட முடியாது. Code ஐ சேருங்கள், அல்லது code உள்ள repo link ஐ கொடுங்கள்."
+ }
+}

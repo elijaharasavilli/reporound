@@ -6,12 +6,17 @@
     reporound profile username        review all your public repos and get a portfolio score
     reporound review owner/repo --md  print the fix checklist as Markdown (paste into a GitHub issue)
     reporound review owner/repo --fail-under 70    exit 1 if the score is below 70 (for CI)
+    reporound review . --plan         what to fix first in 15 minutes, 1 hour or 3 hours
+    reporound friend you your-friend  compare two GitHub names (or two repos)
+    reporound weekly --preview you --pdf week.pdf   see your weekly report without Telegram
+    reporound weekly                  the Telegram bot that sends it every Monday
     reporound review . --prompts      print a fix prompt per problem, for Claude Code / Cursor / Copilot
 """
 from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -95,12 +100,20 @@ def parser() -> argparse.ArgumentParser:
     r.add_argument("--no-ai", action="store_true", help="skip the AI code review")
     r.add_argument("--md", action="store_true", help="print Markdown instead")
     r.add_argument("--prompts", action="store_true", help="print a fix prompt for each problem (for a coding agent)")
+    r.add_argument("--plan", action="store_true", help="print the fix plan by time")
     r.add_argument("--language", default="English")
     r.add_argument("--fail-under", type=int, default=0, help="exit with code 1 if the score is lower (CI gate)")
     pr = sub.add_parser("profile", help="review all public repos of a GitHub user")
     pr.add_argument("user")
     pr.add_argument("--limit", type=int, default=30)
     pr.add_argument("--no-ai", action="store_true")
+    fr = sub.add_parser("friend", help="compare two GitHub names, or two repos")
+    fr.add_argument("you")
+    fr.add_argument("friend")
+    wk = sub.add_parser("weekly", help="the Telegram bot of the weekly check (or --preview without Telegram)")
+    wk.add_argument("--preview", metavar="GITHUB_NAME", help="print the report of this person now")
+    wk.add_argument("--language", default="English", choices=["English", "Telugu", "Hindi", "Tamil"])
+    wk.add_argument("--pdf", metavar="FILE", help="with --preview: also save the PDF")
     return p
 
 
@@ -128,7 +141,10 @@ def cmd_review(app, a: argparse.Namespace, on: bool) -> int:
     is_local = Path(a.target).expanduser().is_dir()
     r = app.review_local(a.target, not a.no_ai, a.language) if is_local else app.review_repo(a.target, not a.no_ai, a.language)
     saved = app.store.review(r["id"])
-    if a.prompts:
+    if a.plan:
+        from .plan import fix_plan, plan_markdown
+        print(plan_markdown(r["repo"], fix_plan(saved["data"])), end="")
+    elif a.prompts:
         from .prompts import prompts_markdown
         print(prompts_markdown(saved), end="")
     elif a.md:
@@ -168,7 +184,56 @@ def cmd_profile(app, a: argparse.Namespace, on: bool) -> int:
     return 0
 
 
+def cmd_friend(app, a: argparse.Namespace, on: bool) -> int:
+    job = {"results": [], "done": 0}
+    print("\n  Reading both sides, this takes a few minutes…")
+    app._run_friend(job, {"you": a.you, "friend": a.friend, "repos": "/" in a.you.replace("https://github.com/", "").strip("/")})
+    c = job["friend"]
+    for side in (c["you"], c["friend"]):
+        print(paint(f"  {side['name']:<32} {side['score']}/100", "b", on) + f"   best: {side['best']['repo'].split('/')[-1]} ({side['best']['score']})")
+    for title, key in (("You can learn", "learn"), ("You can show", "teach"), ("Do it together", "together")):
+        if c[key]:
+            print("\n" + paint(f"  {title}", "b", on))
+            for x in c[key]:
+                print(f"   - {x['habit']}" + (f" (start with {x['start']['repo'].split('/')[-1]}, about {x['start']['minutes']} min)" if x.get("start") else ""))
+    print()
+    return 0
+
+
+def cmd_weekly(app, a: argparse.Namespace) -> int:
+    from .pdf import available, weekly_pdf
+    from .weekly import check_person, message
+    if a.preview:
+        from datetime import date
+        report = check_person(app, a.preview, a.language, [], f"{date.today():%d %b %Y}".lstrip("0"))
+        print(re.sub(r"</?[bi]>", "", message(report, a.language)))
+        if a.pdf and available():
+            Path(a.pdf).write_bytes(weekly_pdf(report, a.language))
+            print(f"\n  PDF saved: {a.pdf}")
+        elif a.pdf:
+            print('\n  PDF needs two more packages: pip install "reporound[pdf]"')
+        return 0
+    token = os.environ.get("REPOROUND_TELEGRAM_TOKEN", "")
+    if not token:
+        print("  Put REPOROUND_TELEGRAM_TOKEN in .env first (from @BotFather, see START-HERE.md). Without Telegram: reporound weekly --preview your-name")
+        return 2
+    from .bot import Bot
+    from .people import People
+    from .telegram import Telegram, TelegramError
+    bot = Bot(app, People(app.cfg.data_dir / "weekly.db"), Telegram(token), os.environ.get("REPOROUND_TIMEZONE", "Asia/Kolkata"))
+    try:
+        bot.run()
+    except TelegramError as e:
+        print(f"  {e}. Check REPOROUND_TELEGRAM_TOKEN in .env.")
+        return 2
+    except KeyboardInterrupt:
+        print("  Stopped.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
+    if hasattr(sys.stdout, "reconfigure") and not sys.stdout.isatty():
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows would stop at the first Telugu letter in `> file`
     a = parser().parse_args(argv)
     if a.cmd in (None, "web"):
         return cmd_web(a)
@@ -176,7 +241,9 @@ def main(argv: list[str] | None = None) -> int:
     app = App()
     on = _color() and not getattr(a, "md", False)
     try:
-        return cmd_review(app, a, on) if a.cmd == "review" else cmd_profile(app, a, on)
+        if a.cmd == "weekly":
+            return cmd_weekly(app, a)
+        return {"review": cmd_review, "profile": cmd_profile, "friend": cmd_friend}[a.cmd](app, a, on)
     except GitHubError as e:
         print(f"  {e}")
         return 2

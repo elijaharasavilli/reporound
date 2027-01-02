@@ -3,12 +3,13 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import APIRouter, Depends, FastAPI, File, HTTPException, Request, UploadFile
-from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -17,10 +18,14 @@ from .github import TOKEN, GitHubError, parse_repo, parse_user
 from .public import COOKIE, YEAR, ai_budget, client_ip, is_public, profile_limit, visitor_of
 from .interview import KIND_LABEL, ROUNDS
 from .compare import compare_markdown
+from .pdf import available as pdf_ready
+from .pdf import review_pdf
+from .plan import fix_plan, plan_markdown
 from .prompts import prompts_markdown, review_prompts
 from .report_md import interview_markdown, review_markdown
 from .resume import pdf_text
 from .service import App
+from .simple import CODES
 
 STATIC = Path(__file__).parent / "static"
 LANGUAGES = ["English", "Telugu", "Hindi", "Tamil", "Kannada", "Malayalam", "Marathi", "Bengali"]
@@ -32,6 +37,12 @@ class ReviewIn(BaseModel):
     use_ai: bool = True
     language: str = "English"
     limit: int = Field(30, ge=1, le=50)
+
+
+class FriendIn(BaseModel):
+    you: str = Field(min_length=1, max_length=300)
+    friend: str = Field(min_length=1, max_length=300)
+    language: str = "English"
 
 
 class StartIn(BaseModel):
@@ -120,7 +131,7 @@ def _found(item, what: str):
 @router.get("/api/status")
 def status(c: App = Depends(core)):
     return {"version": __version__, "ai": c.ai.enabled, "providers": [p.name for p in c.cfg.providers],
-            "github_token": bool(c.cfg.github_token), "token_refused": TOKEN["refused"], "local_allowed": not is_public(), "public": is_public(), "languages": LANGUAGES,
+            "github_token": bool(c.cfg.github_token), "token_refused": TOKEN["refused"], "local_allowed": not is_public(), "public": is_public(), "languages": LANGUAGES, "simple": list(CODES), "pdf": pdf_ready(),
             "rounds": {k: v[0] for k, v in ROUNDS.items()}}
 
 
@@ -141,6 +152,21 @@ def start_review(body: ReviewIn, request: Request, c: App = Depends(core)):
     guard(parse_user, t)
     limits = {"limit": min(body.limit, profile_limit()), "ai_limit": 1} if is_public() else {"limit": body.limit}
     return {"job": c.start_job("user", user=t, **limits, **common), "mode": "user", "note": note}
+
+
+@router.post("/api/friend")
+def start_friend(body: FriendIn, request: Request, c: App = Depends(core)):
+    """Two repos, or two people. Only public repos, and the rules only, so both sides are measured the same way."""
+    you, friend = body.you.strip(), body.friend.strip()
+    repos = [detect_mode(x, "auto") == "repo" for x in (you, friend)]
+    if repos[0] != repos[1]:
+        raise HTTPException(400, "Give two repos (name/repo) or two GitHub names, not one of each.")
+    parse = parse_repo if repos[0] else parse_user
+    a, b = (guard(parse, x) for x in (you, friend))
+    if str(a).lower() == str(b).lower():
+        raise HTTPException(400, "Both are the same. Write your friend's name in the second field.")
+    limit = 4 if is_public() else 8
+    return {"job": c.start_job("friend", you=you, friend=friend, repos=repos[0], limit=limit, language=body.language, visitor=visitor(request))}
 
 
 @router.get("/api/jobs/{jid}")
@@ -190,6 +216,32 @@ def review_compare_md(rid: str, c: App = Depends(core)):
     if not cmp:
         raise HTTPException(404, "This is the first review of this repo, so there is nothing to compare yet.")
     return compare_markdown(cmp)
+
+
+@router.get("/api/reviews/{rid}/plan")
+def review_plan(rid: str, language: str = "English", c: App = Depends(core)):
+    return fix_plan(_found(c.store.review(rid), "Review")["data"], language)
+
+
+@router.get("/api/reviews/{rid}/plan.md", response_class=PlainTextResponse)
+def review_plan_md(rid: str, c: App = Depends(core)):
+    r = _found(c.store.review(rid), "Review")
+    return plan_markdown(r["repo"], fix_plan(r["data"]))
+
+
+@router.get("/api/reviews/{rid}/journey")
+def review_journey(rid: str, c: App = Depends(core)):
+    return guard(c.journey, rid)
+
+
+@router.get("/api/reviews/{rid}/report.pdf")
+def review_as_pdf(rid: str, language: str = "English", c: App = Depends(core)):
+    r = _found(c.store.review(rid), "Review")
+    if not pdf_ready():
+        raise HTTPException(501, 'PDF needs two more packages: pip install "reporound[pdf]"')
+    name = re.sub(r"[^A-Za-z0-9._-]", "-", r["repo"].split("/")[-1])
+    return Response(review_pdf(r, fix_plan(r["data"], language), language), media_type="application/pdf",
+                    headers={"Content-Disposition": f'attachment; filename="reporound-{name}.pdf"'})
 
 
 @router.post("/api/resume")

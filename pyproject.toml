@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "reporound"
-version = "1.3.1"
+version = "1.4.0"
 description = "A mock interviewer that reads your GitHub repos, plus a Repo Review that tells you what to fix first."
 readme = "README.md"
 requires-python = ">=3.10"
@@ -17,12 +17,14 @@ dependencies = [
   "pypdf>=4,<7",
   "python-multipart>=0.0.9",
   "ruff>=0.5,<1",
+  "tzdata>=2024.1; platform_system == 'Windows'",
 ]
 keywords = ["interview", "code-review", "github", "llm", "career", "static-analysis"]
 
 [project.optional-dependencies]
 mcp = ["mcp>=2,<3"]
-dev = ["pytest>=8", "mcp>=2,<3"]
+pdf = ["fpdf2>=2.8,<3", "uharfbuzz>=0.45,<1"]  # PDF reports, also in Telugu, Hindi and Tamil
+dev = ["pytest>=8", "mcp>=2,<3", "fpdf2>=2.8,<3", "uharfbuzz>=0.45,<1"]
 
 [project.scripts]
 reporound = "reporound.cli:main"
@@ -32,7 +34,7 @@ reporound-mcp = "reporound.mcp_server:main"
 include = ["reporound*"]
 
 [tool.setuptools.package-data]
-reporound = ["static/*", "static/fonts/*", "example.json"]
+reporound = ["static/*", "static/fonts/*", "example.json", "words.json", "fonts/*"]
 
 [tool.ruff]
 line-length = 130

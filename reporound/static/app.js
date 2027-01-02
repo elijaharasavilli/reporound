@@ -1,5 +1,5 @@
 /* RepoRound UI: plain JavaScript, no build step. Hash routes:
-   #/  #/job/:id  #/review/:id  #/profile/:job  #/setup/:ids  #/interview/:id  #/report/:id  #/history */
+   #/  #/job/:id  #/review/:id  #/profile/:job  #/setup/:ids  #/interview/:id  #/report/:id  #/history  #/friend */
 "use strict";
 
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -68,7 +68,7 @@ function errorBox(e) { return `<div class="err" role="alert">${esc(e.message || 
 async function route() {
   stopAll();
   const [, name = "", arg = ""] = location.hash.split("/");
-  $$("[data-nav]").forEach((a) => a.classList.toggle("on", (a.dataset.nav === "history") === (name === "history")));
+  $$("[data-nav]").forEach((a) => a.classList.toggle("on", a.dataset.nav === (["history", "friend"].includes(name) ? name : "home")));
   view.dataset.page = name || "home";
   try {
     if (!name) return await home();
@@ -79,6 +79,7 @@ async function route() {
     if (name === "interview") return await interview(arg);
     if (name === "report") return await report(arg);
     if (name === "history") return await history();
+    if (name === "friend") return await friendPage(arg);
     location.hash = "#/";
   } catch (e) { render(`<h2>That didn't work</h2>${errorBox(e)}<p><a href="#/">Back to start</a></p>`); }
 }
@@ -150,7 +151,7 @@ function sessionRow(s) {
 /* ---------------- job progress ---------------- */
 async function job(id) {
   const mode = sessionStorage.getItem("job-mode-" + id) || "repo";
-  render(`<div class="working"><h2 id="w-title">Reading the code…</h2><div class="bar ${mode === "user" ? "" : "indet"}"><i id="w-bar"></i></div>
+  render(`<div class="working"><h2 id="w-title">Reading the code…</h2><div class="bar ${mode === "user" || mode === "friend" ? "" : "indet"}"><i id="w-bar"></i></div>
     <p class="muted" id="w-now">Downloading the repo</p>
     <ul class="steps"><li>Downloading the latest code (it's only read, never run)</li><li>Checking security, tests, code quality and the README</li>
     ${STATUS.ai ? "<li>An AI senior engineer reads the key files and writes the drawbacks</li>" : ""}<li>Scoring and sorting the fix list by impact</li></ul></div>`);
@@ -159,10 +160,11 @@ async function job(id) {
     try { j = await api(`/api/jobs/${id}`); } catch (e) { render(`<h2>Review stopped</h2>${errorBox(e)}<p><a href="#/">Try again</a></p>`); return; }
     if (j.status === "error") { render(`<h2>Couldn't review that</h2>${errorBox(j.error)}<p><a href="#/">Try another</a></p>`); return; }
     if (j.status === "done") {
+      if (j.kind === "friend") { location.hash = `#/friend/${id}`; return; }
       if (j.kind === "user") { location.hash = `#/profile/${id}`; return; }
       location.hash = `#/review/${j.results[0].id}`; return;
     }
-    if (j.kind === "user") {
+    if (j.kind !== "repo" && j.kind !== "local") {
       $("#w-title").textContent = `Reviewing ${j.total} repos…`;
       $("#w-bar").style.width = `${Math.round((100 * j.done) / Math.max(j.total, 1))}%`;
       $("#w-now").textContent = j.current ? `${j.done + 1} of ${j.total}: ${j.current}` : "Listing public repos";
@@ -196,8 +198,9 @@ function changesHTML(c) {
 }
 
 async function reviewPage(id) {
-  const [r, prompts, changes, all] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
-    api(`/api/reviews/${id}/compare`).catch(() => null), api("/api/reviews").catch(() => [])]);
+  const [r, prompts, changes, all, plan, journey] = await Promise.all([api(`/api/reviews/${id}`), api(`/api/reviews/${id}/prompts`).catch(() => null),
+    api(`/api/reviews/${id}/compare`).catch(() => null), api("/api/reviews").catch(() => []),
+    api(`/api/reviews/${id}/plan?language=${simpleLang()}`).catch(() => null), api(`/api/reviews/${id}/journey`).catch(() => null)]);
   const d = r.data, ai = d.ai || {}, sample = d.repo.startsWith("sample/"), local = sample || d.repo.startsWith("local/");
   const manual = new Set(prompts?.manual || []);
   const promptBtn = (kind, i) => prompts ? `<button type="button" class="btn ghost small copy-prompt" data-kind="${kind}" data-i="${i}">${kind === "findings" && manual.has(i) ? "Copy steps (GitHub setting)" : "Copy fix prompt"}</button>` : "";
@@ -210,9 +213,9 @@ async function reviewPage(id) {
   const note = delta == null ? (d.score >= 95 ? "Ready to pin!" : "First review. Fix the list, then review again.")
     : delta > 0 ? `+${delta} since last time.${d.score >= 95 ? " Ready to pin!" : " Nearly there!"}` : delta < 0 ? `${delta} since last time. Check what's new.` : "Same as last time.";
   const groups = [["high", "Fix these first"], ["medium", "Fix next"], ["low", "Small polish"]];
-  const findingHTML = (f) => `<li class="finding ${f.severity}"><details ${f.severity === "high" ? "open" : ""}>
-      <summary><span class="ttl">${esc(f.title)}</span><span class="meta"><b>${f.severity}</b>+${+f.cost.toFixed(1)} pts</span></summary>
-      <div class="body"><p>${esc(f.detail)}</p><div class="fix"><strong>Fix:</strong> ${esc(f.fix)}</div>${whereLinks(d.repo, f.where, local)}${promptBtn("findings", d.findings.indexOf(f))}</div></details></li>`;
+  const findingHTML = (f) => `<li class="finding ${f.severity}" id="f-${d.findings.indexOf(f)}"><details ${f.severity === "high" ? "open" : ""}>
+      <summary><span class="ttl">${esc(f.title)}</span><span class="meta"><b>${f.severity}</b>${pointsOf(plan, d.findings.indexOf(f), f)}</span></summary>
+      <div class="body">${simpleHTML(plan, d.findings.indexOf(f))}<p>${esc(f.detail)}</p><div class="fix"><strong>Fix:</strong> ${esc(f.fix)}</div>${whereLinks(d.repo, f.where, local)}${promptBtn("findings", d.findings.indexOf(f))}</div></details></li>`;
   const checkHTML = (x) => x.check === "real" ? `<span class="checked">Checked against the code</span><span class="why-check">${esc(x.check_why || "")}</span>`
     : x.check === "unsure" ? `<span class="notproven">Not proven by the code</span><span class="why-check">Check it yourself. ${esc(x.check_why || "")}</span>` : "";
   const stack = (d.stack || []).filter((s) => !["Git", "Linux"].includes(s)).slice(0, 8);
@@ -229,6 +232,7 @@ async function reviewPage(id) {
       ${ai.verdict ? `<p class="verdict">${esc(ai.verdict)}${ai.best_part ? `<span class="best">Best part: ${esc(ai.best_part)}</span>` : ""}</p>` : ""}
       <div class="cats">${cats}</div>
       ${changesHTML(changes)}
+      ${planHTML(plan)}
       ${d.strengths.length ? `<ul class="good-list">${d.strengths.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>` : ""}
       ${groups.map(([sev, title]) => {
         const fs = d.findings.filter((f) => f.severity === sev);
@@ -250,6 +254,8 @@ async function reviewPage(id) {
         <dl class="facts"><dt>Stack</dt><dd>${esc(stack.join(", ") || d.stats.main_language || "–")}</dd><dt>Reviewed</dt><dd>${ago(r.created)}</dd></dl></div>
       <div class="note-sticky"><h3>Show it off</h3>
         <button class="btn ink small" id="share" type="button">Save share card for LinkedIn</button>
+        ${journey && !journey.first && journey.delta > 0 ? `<button class="btn small" id="before-after" type="button">Save before and after card (${journey.from_score} → ${journey.to_score})</button>` : ""}
+        ${STATUS.pdf ? `<a class="btn ghost small" id="as-pdf" href="/api/reviews/${r.id}/report.pdf?language=${simpleLang()}" download>Save as PDF</a>` : ""}
         ${prompts && (d.findings.length || ai.drawbacks?.length) ? `<button class="btn ghost small" id="copy-prompts" type="button">Copy all fix prompts</button>` : ""}
         <button class="btn ghost small" id="copy-md" type="button">Copy fix list as Markdown</button>
         ${STATUS.public ? `<button class="btn ghost small" id="copy-link" type="button">Copy link to this review</button>` : ""}
@@ -257,6 +263,8 @@ async function reviewPage(id) {
     </aside>
   </div>`);
   $("#share").addEventListener("click", () => shareCard(d).catch((e) => toast(`Couldn't make the card: ${e.message}`)));
+  $("#before-after")?.addEventListener("click", () => beforeAfterCard(journey).catch((e) => toast(`Couldn't make the card: ${e.message}`)));
+  planEvents(id, plan);
   $("#copy-link")?.addEventListener("click", () => copy(location.href, "Link copied. Anyone can open it until the server restarts."));
   $("#copy-md").addEventListener("click", async () => copy(await api(`/api/reviews/${id}/markdown`), "Fix list copied. Paste it into a GitHub issue."));
   $("#copy-prompts")?.addEventListener("click", async () => copy(await api(`/api/reviews/${id}/prompts.md`), "All fix prompts copied. Give your coding agent one at a time."));

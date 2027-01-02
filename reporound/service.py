@@ -13,6 +13,7 @@ from . import __version__, github
 from .config import Settings, settings
 from .download import download
 from .digest import build as build_digest
+from .friend import compare_friends, proud
 from .interview import Interviewer, RepoContext
 from .llm import AI
 from .public import Queue, is_public
@@ -142,6 +143,19 @@ class App:
         prev = (self.store.review(pid) if pid else None) or self.store.previous_review(r)
         return compare(prev, r) if prev else None
 
+    def journey(self, rid: str) -> dict:
+        """From the very first review of this repo to this one, for the before and after card."""
+        from .compare import compare
+        r = self.store.review(rid)
+        if not r:
+            raise ValueError("Review not found.")
+        first = self.store.first_review(r["repo"])
+        if not first or first["id"] == rid or first["created"] >= r["created"]:
+            return {"first": True}
+        versions = [x["data"].get("version", "") for x in (first, r)]
+        changed = compare(first, r)
+        return {**changed, "proud": proud(changed["fixed"]), "days": int((r["created"] - first["created"]) // 86400), "versions": versions, "new_rules": versions[0] != versions[1]}
+
     def portfolio(self, results: list[dict]) -> dict:
         """Across all repos: average score, what to pin on your profile, what to fix first."""
         ok = [r for r in results if "score" in r]
@@ -209,12 +223,42 @@ class App:
                         job["results"].append({"repo": info.full_name, "error": str(e)})
                     job["done"] += 1
                 job["portfolio"] = self.portfolio(full)
+            elif kind == "friend":
+                self._run_friend(job, kw)
             job["status"] = "done"
             job["done"] = job["total"]
         except github.GitHubError as e:
             job["status"], job["error"] = "error", str(e)
         except Exception as e:  # noqa: BLE001 - the page must always get an answer
             job["status"], job["error"] = "error", f"Something went wrong: {type(e).__name__}: {e}"[:400]
+
+    def _run_friend(self, job: dict, kw: dict) -> None:
+        """Both sides are read the same way: the same rules, no AI, the repos pushed last."""
+        sides = [[github.repo_info(*github.parse_repo(x), self.cfg.github_token, client=self.http_client)] if kw["repos"] else
+                 self._active(x)[: kw.get("limit", 8)] for x in (kw["you"], kw["friend"])]
+        job["total"] = sum(len(s) for s in sides)
+        done = []
+        for name, infos in zip((kw["you"], kw["friend"]), sides, strict=True):
+            reviews = []
+            for info in infos:
+                job["current"] = info.full_name
+                try:
+                    reviews.append(self.review_repo(info.full_name, False, info=info))
+                except github.GitHubError:
+                    job["left_out"] = [*job.get("left_out", []), info.full_name]
+                job["done"] += 1
+            if not reviews:
+                raise github.GitHubError(f"{name} has no public repos that could be read.")
+            done.append((infos[0].full_name if kw["repos"] else infos[0].owner, reviews))
+        job["results"] = [self.brief(r) for _, reviews in done for r in reviews]
+        job["friend"] = compare_friends(done[0], done[1], kw.get("language", "English"))
+
+    def _active(self, user: str) -> list[github.RepoInfo]:
+        """A user's own projects: no forks, no archived ones, not the profile page."""
+        repos = [r for r in github.list_repos(user, self.cfg.github_token, client=self.http_client) if not r.archived and not r.is_profile_page]
+        if not repos:
+            raise github.GitHubError(f"{user} has no public repos (forks are skipped).")
+        return repos
 
     @staticmethod
     def brief(r: dict) -> dict:

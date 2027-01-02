@@ -19,6 +19,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
 from . import __version__, github
+from .plan import fix_plan
 from .prompts import review_prompts
 from .service import App
 
@@ -162,6 +163,19 @@ def compare_with_last(review_id: str) -> dict[str, Any]:
     category moved. Use it after fixing and reviewing again, to show the user the proof."""
     c = app().compare_with_previous(review_id)
     return c or {"first": True, "note": "This is the first review of this repo, so there is nothing to compare yet."}
+
+
+@mcp.tool(title="What to fix first", annotations=READ_ONLY, structured_output=True)
+@friendly
+def get_fix_plan(review_id: str, minutes: int = 60) -> dict[str, Any]:
+    """The best repairs for the time the user has, with the score they would reach. Minutes are a guess for doing it by hand."""
+    r = app().store.review(review_id)
+    if not r:
+        raise ValueError("Review not found.")
+    plan = fix_plan(r["data"], budgets=(max(5, min(minutes, 600)),))
+    chosen = plan["budgets"][0]
+    return {"score_now": plan["score"], "score_after": chosen["score"], "minutes": chosen["minutes"], "before_anything_else": plan["alert"],
+            "steps": [s for s in plan["steps"] if s["n"] in chosen["steps"]]}
 
 
 @mcp.tool(title="List past reviews", annotations=READ_ONLY, structured_output=True)

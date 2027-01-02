@@ -9,7 +9,7 @@ then runs a mock interview about *your own* files: by voice or text, with follow
 
 [![CI](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml/badge.svg)](https://github.com/elijaharasavilli/reporound/actions/workflows/ci.yml)
 ![Python](https://img.shields.io/badge/Python-3.10%2B-183b6e?logo=python&logoColor=ffe066)
-![Tests](https://img.shields.io/badge/tests-97%20passing-ffe066?labelColor=183b6e)
+![Tests](https://img.shields.io/badge/tests-129%20passing-ffe066?labelColor=183b6e)
 ![Reviews itself](https://img.shields.io/badge/reviews%20itself-85%2B%2F100-8be3b0?labelColor=183b6e)
 
 <img src="docs/review.jpg" alt="A review on marked paper: the score stamp, red pen circles on weak categories, and numbered fixes with the points each one is worth" width="100%" />
@@ -38,6 +38,12 @@ RepoRound does both, before the real interview does.
 | **Mock interview** | 6 round types: full interview, project deep-dive, code review grilling (your weak spots become questions), scale it 10x, client round (FDE), and resume vs code. Answer by voice (Chrome/Edge) or text. |
 | **Like a real interviewer** | Vague answers get a follow-up question. Every answer gets a score, what was good, what was missing, and how a strong candidate would answer *about this code*. Feedback in English, Telugu, Hindi, Tamil and more. |
 | **Resume vs code** | Upload your resume: skills no repo uses and numbers the code doesn't prove ("94 tests") are found and turned into interview questions. |
+| **Fix plan by time** | 15 minutes, 1 hour or 3 hours? See what to fix first and the score you would reach. A leaked key always comes before everything. |
+| **Simple words** | Every problem explained in two easy sentences in English, తెలుగు, हिन्दी and தமிழ், also read aloud. Written by hand, so it needs no AI key. |
+| **With a friend** | Two GitHub names side by side: what you can take over from your friend, what you can show in return, and where to start. |
+| **Before and after card** | A picture of your way from the first review to now, for LinkedIn or Instagram. It never mentions a leaked key. |
+| **PDF** | Any review on paper, in the same four languages. |
+| **Weekly check** | A private Telegram bot looks at your repos every Monday: one thing to do, what you repaired, and a PDF with your last weeks. |
 | **Fix prompts** | Every problem comes with a ready-to-paste prompt for your coding agent (Claude Code, Cursor, Copilot, Codex): what is wrong, the exact file and line, how to fix it, what not to touch, and how to prove the fix worked. Copy one, or all of them as `FIX-PROMPTS.md`. |
 | **Before / after** | Review again after fixing: RepoRound shows the score change, what you fixed, what is new, and how each category moved. Interview scores are charted over time. |
 | **GitHub Action** | Put the Repo Review in any repo's CI with one step. The score and fix list land in the job summary, and the build can fail below a score you choose. |
@@ -91,7 +97,25 @@ reporound review . --no-ai --fail-under 85          # CI gate: fail the build be
 reporound review . --prompts > FIX-PROMPTS.md       # one fix prompt per problem, for your coding agent
 ```
 
+```bash
+reporound review . --plan                           # what to fix first in 15 minutes, 1 hour or 3 hours
+reporound friend octocat your-friend                # compare two GitHub names, or two repos
+reporound weekly --preview octocat --language Telugu --pdf week.pdf   # a weekly report, without Telegram
+```
+
 Review a repo again after fixing and the terminal also prints what you fixed and what is new since last time.
+
+## The weekly check on Telegram
+
+`reporound weekly` is a small bot for a computer or server that stays on. Every Monday at 9 it reads the public repos of each person
+with the rules (no AI key, no cost) and sends a short message and a PDF. Nobody can join alone: the first start prints a link that
+makes you the owner, and `/add name` gives you a link for exactly one person. `/stop` deletes everything about a person.
+If the computer was off on Monday, the report comes later, until Wednesday. Setup is in [START-HERE.md](START-HERE.md).
+
+PDF files need two more packages: `pip install -e ".[pdf]"`.
+
+**Honest limits:** the minutes are a guess for doing it by hand. A new RepoRound version can move a score without any change in your
+code; the card and the report say so when that happens.
 
 ## Use it inside Claude (MCP)
 
@@ -129,6 +153,7 @@ On Mac or Linux the command is `/path/to/reporound/.venv/bin/reporound-mcp`. Put
 |---|---|
 | `review_repo` | Review a GitHub repo (`owner/name`) or a folder on your computer |
 | `review_profile` | Review every public repo of a user, with a portfolio score |
+| `get_fix_plan` | The best repairs for the minutes you have, and the score after them |
 | `get_fix_prompts` | One ready-to-run fix prompt per problem |
 | `compare_with_last` | Score change, what you fixed, what is new |
 | `list_reviews` | Your past reviews |
@@ -198,10 +223,11 @@ repo the check is harder. Every answer is in [`evals/results.json`](evals/result
 pip install -e ".[dev]" && pytest -q
 ```
 
-97 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
+129 tests: every check on purpose-built bad and good repos, safe tarball extraction (path traversal, links,
 size), the AI client against a fake OpenAI-compatible server (busy, retired, bad JSON, no JSON mode),
 the interview flow with and without AI (follow-ups, limits, self-scoring), the resume check, the web API
-end to end, fix prompts (they never repeat a leaked key), before/after comparison, the CLI, the MCP server (every tool, the fix loop and a full interview), the Action file
+end to end, fix prompts (they never repeat a leaked key), before/after comparison, the fix plan (its promised score is checked by doing the repair), all four languages, the PDF,
+the weekly check against a pretend Telegram, the CLI, the MCP server (every tool, the fix loop and a full interview), the Action file
 (inputs only reach the script through environment variables). CI runs on Linux and Windows with Python 3.10 and 3.12, and **RepoRound reviews
 its own code on every push** and fails below 85/100.
 
@@ -219,6 +245,10 @@ its own code on every push** and fails below 85/100.
 | `reporound/service.py`, `store.py` | Glue, background jobs, SQLite history |
 | `reporound/web.py`, `static/` | FastAPI + the single-page UI (red pen design, no build step, fonts bundled; drawings in `art.js`) |
 | `reporound/prompts.py` | Fix prompts for coding agents |
+| `reporound/plan.py`, `simple.py`, `words.json` | Fix plan by time, and the simple words in four languages |
+| `reporound/friend.py` | The comparison with a friend |
+| `reporound/pdf.py`, `fonts/` | PDF reports |
+| `reporound/weekly.py`, `bot.py`, `telegram.py`, `people.py` | The weekly check |
 | `reporound/compare.py` | Before / after between two reviews |
 | `reporound/cli.py` | Command line |
 | `reporound/mcp_server.py` | The MCP server for Claude |

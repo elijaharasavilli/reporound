@@ -77,6 +77,16 @@ def _is_firebase_web_config(line: str, text: str) -> bool:
 TEXT_EXT = re.compile(r"\.(py|js|jsx|ts|tsx|mjs|cjs|json|ya?ml|toml|ini|cfg|env|txt|md|sh|ps1|java|kt|go|rs|rb|php|cs|dart|html|ipynb|properties|xml|gradle)$|(^|/)\.env[^/]*$|(^|/)Dockerfile$", re.I)
 
 
+def _typed_in_order(key: str, longest: int = 10) -> bool:
+    """abcdefghijkl or 1234567890: somebody typed a sample. In a real key this does not happen by chance."""
+    run = 1
+    for a, b in zip(key.lower(), key.lower()[1:], strict=False):
+        run = run + 1 if ord(b) - ord(a) == 1 else 1
+        if run >= longest:
+            return True
+    return False
+
+
 def find_secrets(s: RepoScan) -> list[tuple[str, str]]:
     hits: list[tuple[str, str]] = []
     for rel in s.all_paths:
@@ -88,7 +98,7 @@ def find_secrets(s: RepoScan) -> list[tuple[str, str]]:
                 continue
             for name, rx in SECRET_RX:
                 m = rx.search(line)
-                if m and not PLACEHOLDER.search(m.group(0)) and not _is_firebase_web_config(line, text):
+                if m and not PLACEHOLDER.search(m.group(0)) and not _typed_in_order(m.group(0)) and not _is_firebase_web_config(line, text):
                     hits.append((name, f"{rel}:{i}"))
     return hits
 

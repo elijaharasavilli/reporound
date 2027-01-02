@@ -1,110 +1,54 @@
-# RepoRound 1.0: your steps (PowerShell)
+# RepoRound: your steps (PowerShell)
 
-Your laptop already has RepoRound at `C:\Projects\reporound` with its `.venv`, and it is on GitHub.
-This update adds fix prompts, before/after comparison and a GitHub Action. About 20 minutes.
+Your laptop has RepoRound at `C:\Projects\reporound` with its `.venv`.
 
-## 1. Copy the update in (3 min)
+## 1. Start it
 
 ```powershell
 cd C:\Projects\reporound
-Expand-Archive "$HOME\Downloads\RepoRound-1.0.zip" -DestinationPath "$HOME\Desktop\reporound-1.0" -Force
-Copy-Item "$HOME\Desktop\reporound-1.0\reporound\*" . -Recurse -Force
 .venv\Scripts\python -m pip install -e ".[dev]"
-.venv\Scripts\python -m pytest -q
-```
-
-The last line must say **46 passed** (no warning now).
-
-## 2. Get your free keys (10 min, once)
-
-You need the Gemini key for the AI parts. Groq and GitHub are optional but help.
-
-**Gemini (free, needed for the AI review and AI interview questions)**
-1. Open https://aistudio.google.com/apikey and sign in with Google.
-2. Click **Create API key**. Copy it (starts with `AIza`).
-
-**Groq (free, backup when Gemini is busy)**
-1. Open https://console.groq.com/keys and sign in.
-2. **Create API Key**, name it `reporound`, copy it right away (shown once, starts with `gsk_`).
-
-**GitHub token (free, stops the "60 requests an hour" limit when reviewing your whole profile)**
-1. GitHub → your photo → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. Name `reporound`, expiration 90 days, Repository access **Public repositories (read-only)**. No other permissions.
-3. **Generate token**, copy it (starts with `github_pat_`).
-
-Put them in `.env` (it is in `.gitignore`, so it never goes to GitHub):
-
-```powershell
-if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
-```
-
-```
-GEMINI_API_KEY=AIza...
-GROQ_API_KEY=gsk_...
-GITHUB_TOKEN=github_pat_...
-```
-
-No spaces, no quotes. Save. Never send the keys to anyone or show them in a photo.
-
-## 3. Run it and try the new parts (5 min)
-
-```powershell
 .venv\Scripts\reporound
 ```
 
-The browser opens http://127.0.0.1:8090. Top right should say **AI on (gemini + groq)**.
+The browser opens http://127.0.0.1:8090. Press Ctrl+C in PowerShell to stop.
 
-1. Type your GitHub username and press **Review**.
-2. Open a repo. On any problem press **Copy fix prompt** and paste it into Claude Code or Cursor.
-3. Fix one thing, push, then press **Review again after fixing**. You should see **Since the last review: X → Y**
-   with what you fixed.
-4. Try **Interview me on this repo** (Full interview, 4 questions, one answer by mic in Chrome or Edge).
+## 2. Free keys (once, all optional)
 
-## 4. Push and tag (3 min)
+Put them in `.env` (copy `.env.example` first). `.env` never goes to GitHub. Never show the keys in a photo.
 
-Open a second PowerShell window (keep the app running in the first):
+- **Gemini**, for the AI notes and interview questions: https://aistudio.google.com/apikey
+- **Groq**, the backup: https://console.groq.com/keys
+- **GITHUB_TOKEN**, more than 60 questions to GitHub in an hour: GitHub, Settings, Developer settings, Fine-grained tokens,
+  Public repositories (read-only).
+
+If the first page says that GitHub refused your token, make a new one and replace the old one in `.env`.
+
+## 3. See a weekly report without Telegram
 
 ```powershell
-cd C:\Projects\reporound
-git add -A
-git status                     # no .env, no .venv, no data\ in the list
-git commit -m "RepoRound 1.0: fix prompts, before/after, GitHub Action"
-git push
-git tag v1.0.0
-git tag v1
-git push origin v1.0.0 v1
+.venv\Scripts\reporound weekly --preview YOUR-GITHUB-NAME --language Telugu --pdf week.pdf
+start week.pdf
 ```
 
-The `v1` tag is what other repos use in `uses: elijaharasavilli/reporound@v1`.
+If Telugu looks strange in the black window, that is only the window. The PDF is right.
 
-Open the repo's **Actions** tab: both jobs (**test** and **self-review**) must be green. Click the self-review run
-to see the score and fix list in its summary.
+## 4. The weekly check on Telegram
 
-## 5. Optional: put the Action in your other repos
+1. In Telegram open **@BotFather**, send `/newbot`, choose a name and a username that ends with `bot`.
+2. Put the long token into `.env`: `REPOROUND_TELEGRAM_TOKEN=...` Show it to nobody.
+3. Start the bot:
 
-In any of your repos, add `.github/workflows/reporound.yml`:
-
-```yaml
-name: Repo Review
-on: [push, pull_request]
-permissions:
-  contents: read
-jobs:
-  review:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: elijaharasavilli/reporound@v1
-        with:
-          fail-under: "70"
+```powershell
+.venv\Scripts\reporound weekly
 ```
 
-Every push then shows that repo's score in its Actions summary.
+4. Open the printed link on your phone and press Start. Only the first person who opens it becomes the owner.
+5. Send `/me YOUR-GITHUB-NAME`, choose a language, press **Check now**.
+6. For a friend: `/add friends-github-name`, and send him the link you get.
 
-## Resume line (after you used it on your real repos)
+The bot works only while this window is open. For every Monday, run it on a computer or server that stays on. If it was off on
+Monday, the report comes when it is on again, until Wednesday.
 
-> Built RepoRound, an AI mock interviewer that reads a candidate's GitHub code: a static Repo Review (ruff, secret
-> scanning, README and CI checks) scores repos out of 100 with fix prompts for coding agents, and a Gemini/Groq
-> interviewer asks questions about the candidate's own files and follows up on vague answers. Ships as a web app,
-> a CLI and a GitHub Action; 46 tests, CI on Linux and Windows, and it reviews its own code on every push.
+## 5. In your other repos (GitHub Action)
+
+See "Use it in your own CI" in the README.
