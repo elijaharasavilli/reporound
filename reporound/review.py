@@ -108,7 +108,7 @@ RUFF_SELECT = "F,E9,B,S,C901"
 # Noisy rules that are rarely real problems in student projects.
 RUFF_IGNORE = "S603,S607,S310,S404,S101,B905,B008,S108,S112,S110"
 NOT_A_SECRET_NAME = re.compile(r'(?i)(url|uri|endpoint|path|dir|file|type|header|field|prefix|name)"\s*$')
-SKIP_IN_TESTS = ("S101", "S105", "S106", "S311", "S108", "B011", "S104", "S608", "S602", "S307")
+SKIP_IN_TESTS = ("S101", "S105", "S106", "S107", "S311", "S108", "B011", "S104", "S608", "S602", "S307")
 
 
 # Folders whose Python only makes sample data, pictures or measurements: random numbers and pretend passwords belong there.

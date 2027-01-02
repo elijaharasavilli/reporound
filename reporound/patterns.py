@@ -94,7 +94,10 @@ def duplicates(s: RepoScan, window: int = 8) -> list[tuple[str, str]]:
     seen: dict[str, str] = {}
     dups: list[tuple[str, str]] = []
     reported: set[tuple[str, str]] = set()
-    for f in s.source_files:
+    for f in sorted(s.source_files, key=lambda f: f.path.startswith("docs/")):  # the published page last
+        if f.path.startswith("docs/") and any(g.path.endswith("/" + f.path.rsplit("/", 1)[-1]) and not g.path.startswith("docs/")
+                                              for g in s.source_files):
+            continue  # GitHub Pages can only serve a copy, so a file with the same name in docs/ is not copy and paste
         lines = _comparable_lines(s.text(f.path))
         for k in range(len(lines) - window + 1):
             chunk = "\n".join(ln for _, ln in lines[k:k + window])

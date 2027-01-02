@@ -371,3 +371,20 @@ def test_letters_join_also_after_an_english_word(language):
     p.set_font("text", size=10)
     words = explain("no-license", language).split(" ", 1)[1]
     assert p.get_string_width("LICENSE " + words) == pytest.approx(p.get_string_width("LICENSE ") + p.get_string_width(words), abs=.3)
+
+
+def test_a_published_copy_is_not_copy_and_paste(tmp_path):
+    from reporound.review import duplicates
+    from reporound.scan import scan
+    code = "\n".join(f"export const value{i} = compute({i}) + offset({i});" for i in range(20))
+    write(tmp_path, {"app/web/table.js": code, "docs/table.js": code})
+    assert duplicates(scan(tmp_path)) == []
+    write(tmp_path, {"app/web/other.js": code})
+    assert len(duplicates(scan(tmp_path))) == 1
+
+
+def test_a_pretend_password_in_a_test_is_fine(tmp_path, app_noai):
+    body = 'def sign_in(name="asha", password="open-sesame-9"):\n    return name, password\n'
+    for where, found in (("tests/conftest.py", False), ("app/login.py", True)):
+        d = app_noai.review_local(str(write(tmp_path / str(found), {**GOOD, where: body})))["data"]
+        assert ("S107" in json.dumps(d["findings"])) == found

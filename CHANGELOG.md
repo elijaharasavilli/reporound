@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.4.1 (2 Jan 2027)
+
+- Fewer false alarms: a password as a default value inside a test, and the copy of a script that GitHub Pages serves from `docs/`.
+
 ## 1.4.0 (2 Jan 2027)
 
 - **Fix plan by time.** Choose 15 minutes, 1 hour or 3 hours and see what to fix first and the score you would reach. Each problem now
